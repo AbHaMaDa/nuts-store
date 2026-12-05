@@ -1,7 +1,11 @@
 node_modules/
 .env
+.env.*
+!.env.example
 .evershop/
 media/
+public/media/
+logs/
 .DS_Store
 npm-debug.log*
 yarn-debug.log*

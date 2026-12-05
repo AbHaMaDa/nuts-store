@@ -1,0 +1,174 @@
+name: CI/CD — Crispa Store
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ──────────────────────────────────────────────────────────
+  # Job 1: CI Check — verify build succeeds before deploy
+  # ──────────────────────────────────────────────────────────
+  ci-check:
+    name: Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Compile theme and extension sources (src → dist)
+        run: |
+          (cd themes/crispa && npx swc src -d dist \
+            --config-file ../../node_modules/@evershop/evershop/.swcrc \
+            --strip-leading-paths --copy-files)
+          (cd extensions/sample && npx swc src -d dist \
+            --config-file ../../node_modules/@evershop/evershop/.swcrc \
+            --strip-leading-paths --copy-files)
+
+      - name: Build production assets
+        run: npm run build
+
+  # ──────────────────────────────────────────────────────────
+  # Job 2: Deploy — only on push to main, after ci-check passes
+  # ──────────────────────────────────────────────────────────
+  deploy:
+    name: Deploy to VPS
+    needs: ci-check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -u
+            cd /www/wwwroot/crispa-store
+
+            # ── Save current commit for rollback ──
+            PREVIOUS_COMMIT=$(git rev-parse HEAD)
+            echo "Previous commit: $PREVIOUS_COMMIT"
+
+            DEPLOY_OK=true
+
+            # ── Step 1: Fetch and reset to latest main ──
+            echo "=== Fetching latest main ==="
+            if git fetch origin main && git reset --hard origin/main; then
+              echo "Code updated to $(git rev-parse --short HEAD)"
+            else
+              echo "ERROR: git fetch/reset failed"
+              DEPLOY_OK=false
+            fi
+
+            # ── Step 2: Install dependencies ──
+            if [ "$DEPLOY_OK" = "true" ]; then
+              echo "=== Installing dependencies (npm ci) ==="
+              if npm ci; then
+                echo "Dependencies installed"
+              else
+                echo "ERROR: npm ci failed"
+                DEPLOY_OK=false
+              fi
+            fi
+
+            # ── Step 3: Compile theme/extension src → dist ──
+            if [ "$DEPLOY_OK" = "true" ]; then
+              echo "=== Compiling theme and extension sources ==="
+              if (cd themes/crispa && npx swc src -d dist \
+                    --config-file ../../node_modules/@evershop/evershop/.swcrc \
+                    --strip-leading-paths --copy-files) && \
+                 (cd extensions/sample && npx swc src -d dist \
+                    --config-file ../../node_modules/@evershop/evershop/.swcrc \
+                    --strip-leading-paths --copy-files); then
+                echo "Sources compiled"
+              else
+                echo "ERROR: swc compilation failed"
+                DEPLOY_OK=false
+              fi
+            fi
+
+            # ── Step 4: Build production assets ──
+            if [ "$DEPLOY_OK" = "true" ]; then
+              echo "=== Building production assets ==="
+              if npm run build; then
+                echo "Build completed"
+              else
+                echo "ERROR: npm run build failed"
+                DEPLOY_OK=false
+              fi
+            fi
+
+            # ── Step 5: Reload PM2 (zero-downtime) ──
+            if [ "$DEPLOY_OK" = "true" ]; then
+              echo "=== Reloading PM2 ==="
+              if pm2 reload ecosystem.config.cjs --update-env 2>/dev/null; then
+                echo "PM2 reloaded (graceful)"
+              elif pm2 start ecosystem.config.cjs; then
+                echo "PM2 started (first run)"
+              else
+                echo "ERROR: PM2 reload/start failed"
+                DEPLOY_OK=false
+              fi
+              pm2 save 2>/dev/null || true
+            fi
+
+            # ── Step 6: Health check (10 attempts, 3s interval) ──
+            if [ "$DEPLOY_OK" = "true" ]; then
+              echo "=== Running health check ==="
+              HEALTH_OK=false
+              for i in $(seq 1 10); do
+                sleep 3
+                STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+                  http://127.0.0.1:3000 2>/dev/null || echo "000")
+                echo "  Attempt $i/10: HTTP $STATUS"
+                if [ "$STATUS" = "200" ] || [ "$STATUS" = "301" ] || [ "$STATUS" = "302" ]; then
+                  HEALTH_OK=true
+                  echo "Health check PASSED (HTTP $STATUS)"
+                  break
+                fi
+              done
+              if [ "$HEALTH_OK" != "true" ]; then
+                echo "ERROR: Health check failed after 10 attempts"
+                DEPLOY_OK=false
+              fi
+            fi
+
+            # ── Auto-Rollback on failure ──
+            if [ "$DEPLOY_OK" != "true" ]; then
+              echo ""
+              echo "=========================================="
+              echo "  DEPLOY FAILED — Rolling back to $PREVIOUS_COMMIT"
+              echo "=========================================="
+              git reset --hard "$PREVIOUS_COMMIT"
+              npm ci
+              (cd themes/crispa && npx swc src -d dist \
+                --config-file ../../node_modules/@evershop/evershop/.swcrc \
+                --strip-leading-paths --copy-files)
+              (cd extensions/sample && npx swc src -d dist \
+                --config-file ../../node_modules/@evershop/evershop/.swcrc \
+                --strip-leading-paths --copy-files)
+              npm run build
+              pm2 reload ecosystem.config.cjs --update-env 2>/dev/null || \
+                pm2 start ecosystem.config.cjs
+              pm2 save 2>/dev/null || true
+              echo "Rollback complete. Exiting with error."
+              exit 1
+            fi
+
+            echo ""
+            echo "=========================================="
+            echo "  DEPLOY SUCCESSFUL"
+            echo "  Commit: $(git rev-parse --short HEAD)"
+            echo "=========================================="
