@@ -47,6 +47,23 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
+      - name: Validate deploy secrets
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          MISSING=""
+          [ -z "$VPS_HOST" ] && MISSING="$MISSING VPS_HOST"
+          [ -z "$VPS_USER" ] && MISSING="$MISSING VPS_USER"
+          [ -z "$VPS_SSH_KEY" ] && MISSING="$MISSING VPS_SSH_KEY"
+          if [ -n "$MISSING" ]; then
+            echo "::error::Missing GitHub secrets:$MISSING"
+            echo "Add them in: Settings → Secrets and variables → Actions"
+            exit 1
+          fi
+          echo "All deploy secrets are configured."
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -55,7 +72,19 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             set -u
-            cd /www/wwwroot/crispa-store
+            APP_DIR=/www/wwwroot/crispa-store
+            REPO_URL=https://github.com/AbHaMaDa/nuts-store.git
+
+            # ── First-run bootstrap: clone repo if missing ──
+            if [ ! -d "$APP_DIR/.git" ]; then
+              echo "=== First deploy: cloning repository ==="
+              mkdir -p "$(dirname "$APP_DIR")"
+              git clone "$REPO_URL" "$APP_DIR" || {
+                echo "ERROR: git clone failed"
+                exit 1
+              }
+            fi
+            cd "$APP_DIR"
 
             # ── Save current commit for rollback ──
             PREVIOUS_COMMIT=$(git rev-parse HEAD)
