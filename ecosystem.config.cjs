@@ -7,23 +7,29 @@
  *   pm2 save
  *   pm2 startup
  *
- * The app name is `crispa-store`. To change the port, update the
- * PORT env var below and reload: pm2 reload crispa-store --update-env
+ * Configurable via environment variables (set by the deploy workflow
+ * from GitHub Variables, or export them manually before running pm2):
+ *   APP_DIR  — app root on the server (default: /www/wwwroot/crispa-store)
+ *   APP_NAME — PM2 process name     (default: crispa-store)
+ *   PORT     — HTTP port            (default: 3000)
  */
+const APP_DIR = process.env.APP_DIR || '/www/wwwroot/crispa-store';
+const APP_NAME = process.env.APP_NAME || 'crispa-store';
+
 module.exports = {
   apps: [
     {
-      name: 'crispa-store',
+      name: APP_NAME,
       script: 'npm',
       args: 'run start',
-      cwd: '/www/wwwroot/crispa-store',
+      cwd: APP_DIR,
       instances: 1,
       exec_mode: 'fork',
       autorestart: true,
       max_memory_restart: '1G',
       env: {
         NODE_ENV: 'production',
-        PORT: 3000
+        PORT: process.env.PORT || 3000
       },
       // EverShop spawns child processes (cron + subscriber).
       // PM2 needs to wait for the parent to be ready.
@@ -31,8 +37,8 @@ module.exports = {
       listen_timeout: 30000,
       kill_timeout: 5000,
       // Log files — rotate with pm2-logrotate if needed
-      error_file: '/www/wwwroot/crispa-store/logs/pm2-error.log',
-      out_file: '/www/wwwroot/crispa-store/logs/pm2-out.log',
+      error_file: `${APP_DIR}/logs/pm2-error.log`,
+      out_file: `${APP_DIR}/logs/pm2-out.log`,
       log_date_format: 'YYYY-MM-DD HH:mm:ss',
       merge_logs: true
     }
