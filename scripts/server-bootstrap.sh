@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Crispa Store — one-time VPS bootstrap (Ubuntu 22.04/24.04)
+# Nutrifreeze Store — one-time VPS bootstrap (Ubuntu 22.04/24.04)
 # Idempotent: safe to re-run. Run as root or with sudo:
 #   curl -fsSL <raw-url> | sudo bash        OR
 #   sudo bash scripts/server-bootstrap.sh
@@ -15,8 +15,8 @@
 
 set -euo pipefail
 
-APP_DIR="/www/wwwroot/crispa-store"
-APP_NAME="crispa-store"
+APP_DIR="/www/wwwroot/nutrifreeze-store"
+APP_NAME="nutrifreeze-store"
 
 say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m[warn] %s\033[0m\n' "$*"; }
@@ -61,8 +61,8 @@ fi
 # ---------- 6. Database + user ----------
 say "PostgreSQL setup"
 if [[ "${DB_SKIP:-0}" != "1" ]]; then
-  read -rp "DB name [crispa_store]: " DB_NAME; DB_NAME=${DB_NAME:-crispa_store}
-  read -rp "DB user [crispa]: " DB_USER; DB_USER=${DB_USER:-crispa}
+  read -rp "DB name [nutrifreeze_store]: " DB_NAME; DB_NAME=${DB_NAME:-nutrifreeze_store}
+  read -rp "DB user [nutrifreeze]: " DB_USER; DB_USER=${DB_USER:-nutrifreeze}
   read -rsp "DB password: " DB_PASSWORD; echo
   sudo -u postgres psql <<SQL || true
 DO \$\$

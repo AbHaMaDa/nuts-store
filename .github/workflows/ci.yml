@@ -1,4 +1,4 @@
-name: CI/CD — Crispa Store
+name: CI/CD — Nutrifreeze Store
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
 
       - name: Compile theme and extension sources (src → dist)
         run: |
-          (cd themes/crispa && npx swc src -d dist \
+          (cd themes/nutrifreeze && npx swc src -d dist \
             --config-file ../../node_modules/@evershop/evershop/.swcrc \
             --strip-leading-paths --copy-files)
           (cd extensions/sample && npx swc src -d dist \
@@ -50,9 +50,9 @@ jobs:
       # Configurable via GitHub repo Variables (Settings → Secrets and
       # variables → Actions → Variables tab). Defaults shown are used
       # when the variables are not set.
-      APP_DIR: ${{ vars.APP_DIR || '/www/wwwroot/crispa-store' }}
+      APP_DIR: ${{ vars.APP_DIR || '/www/wwwroot/nutrifreeze-store' }}
       REPO_URL: ${{ vars.REPO_URL || 'https://github.com/AbHaMaDa/nuts-store.git' }}
-      APP_NAME: ${{ vars.APP_NAME || 'crispa-store' }}
+      APP_NAME: ${{ vars.APP_NAME || 'nutrifreeze-store' }}
       APP_PORT: ${{ vars.APP_PORT || '3000' }}
     steps:
       - name: Validate deploy secrets
@@ -123,7 +123,7 @@ jobs:
             # ── Step 3: Compile theme/extension src → dist ──
             if [ "$DEPLOY_OK" = "true" ]; then
               echo "=== Compiling theme and extension sources ==="
-              if (cd themes/crispa && npx swc src -d dist \
+              if (cd themes/nutrifreeze && npx swc src -d dist \
                     --config-file ../../node_modules/@evershop/evershop/.swcrc \
                     --strip-leading-paths --copy-files) && \
                  (cd extensions/sample && npx swc src -d dist \
@@ -190,7 +190,7 @@ jobs:
               echo "=========================================="
               git reset --hard "$PREVIOUS_COMMIT"
               npm ci
-              (cd themes/crispa && npx swc src -d dist \
+              (cd themes/nutrifreeze && npx swc src -d dist \
                 --config-file ../../node_modules/@evershop/evershop/.swcrc \
                 --strip-leading-paths --copy-files)
               (cd extensions/sample && npx swc src -d dist \

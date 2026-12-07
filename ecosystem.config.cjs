@@ -1,5 +1,5 @@
 /**
- * PM2 Ecosystem Configuration — Crispa Store (EverShop 2.4.0)
+ * PM2 Ecosystem Configuration — Nutrifreeze Store (EverShop 2.4.0)
  *
  * Usage:
  *   pm2 start ecosystem.config.cjs
@@ -9,12 +9,12 @@
  *
  * Configurable via environment variables (set by the deploy workflow
  * from GitHub Variables, or export them manually before running pm2):
- *   APP_DIR  — app root on the server (default: /www/wwwroot/crispa-store)
- *   APP_NAME — PM2 process name     (default: crispa-store)
+ *   APP_DIR  — app root on the server (default: /www/wwwroot/nutrifreeze-store)
+ *   APP_NAME — PM2 process name     (default: nutrifreeze-store)
  *   PORT     — HTTP port            (default: 3000)
  */
-const APP_DIR = process.env.APP_DIR || '/www/wwwroot/crispa-store';
-const APP_NAME = process.env.APP_NAME || 'crispa-store';
+const APP_DIR = process.env.APP_DIR || '/www/wwwroot/nutrifreeze-store';
+const APP_NAME = process.env.APP_NAME || 'nutrifreeze-store';
 
 module.exports = {
   apps: [

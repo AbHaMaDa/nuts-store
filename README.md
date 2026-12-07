@@ -1,6 +1,6 @@
 # Nuts Store
 
-An e-commerce store built with [Evershop](https://github.com/evershopcommerce/evershop) v2.4.0, using the custom **Crispa** theme with Arabic translations.
+An e-commerce store built with [Evershop](https://github.com/evershopcommerce/evershop) v2.4.0, using the custom **Nutrifreeze** theme with Arabic translations.
 
 ## Prerequisites
 
@@ -63,7 +63,7 @@ The storefront and admin panel will be available at `http://localhost:3000` (adm
 ├── config/default.json      # Store config (language, currency, theme, extensions)
 ├── extensions/sample/       # Sample extension (i18n, custom pages)
 ├── themes/
-│   ├── crispa/              # Active custom theme (React/TSX + SCSS)
+│   ├── nutrifreeze/              # Active custom theme (React/TSX + SCSS)
 │   └── sample/              # Default sample theme
 ├── translations/ar/         # Arabic translation files
 ├── public/                  # Static files & sitemaps

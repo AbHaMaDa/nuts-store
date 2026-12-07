@@ -1,0 +1,160 @@
+/* ================= صفحات حساب العميل (/account + /account/orders + order view) =================
+   الـ DOM الحقيقي:
+   main.page-width
+     └─ .account.mx-auto.max-w-2xl.py-10
+          ├─ .account-header            (h1 + زرار Log out)
+          ├─ .account-nav               (تابات Dashboard / Orders — sticky)
+          └─ .accountPageContent
+               ├─ .account-recent-orders / .account-info-section / .account-address-section
+               ├─ .order-history > .order-history-list
+               ├─ [data-slot="item"]    (كروت العناوين)
+               └─ (order view: .rounded-lg.border boxes)
+*/
+
+/* ---------- 1. عمود الصفحة — نفس معالجة السلة والـ checkout ---------- */
+.page-width:has(.account) {
+  padding-inline: 20px !important;
+}
+
+@media (min-width: 768px) {
+  .page-width:has(.account) {
+    padding-inline: 32px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .page-width:has(.account) {
+    max-width: 1320px !important;
+    margin-inline: auto !important;
+  }
+}
+
+/* ---------- 2. شريط التابات ----------
+   الـ nav مصمم sticky top-0 على هيدر static — عندنا الهيدر sticky z-100
+   فالتاب كان بيلزق تحت الهيدر ويختفي. خليه static يلف مع المحتوى. */
+.account-nav {
+  position: static !important;
+  background-color: var(--nutrifreeze-surface) !important;
+  border-color: var(--nutrifreeze-border) !important;
+
+  a {
+    color: var(--nutrifreeze-muted) !important;
+
+    &:hover {
+      color: var(--nutrifreeze-primary) !important;
+    }
+  }
+
+  /* التاب النشط: كان border-foreground/text-foreground (أسود) → برتقالي Nutrifreeze */
+  a.border-foreground {
+    border-color: var(--nutrifreeze-primary) !important;
+    color: var(--nutrifreeze-primary) !important;
+  }
+}
+
+/* ---------- 3. الألوان — هوية Nutrifreeze ---------- */
+.account {
+  .text-muted-foreground {
+    color: var(--nutrifreeze-muted) !important;
+  }
+
+  .text-foreground {
+    color: var(--nutrifreeze-text) !important;
+  }
+
+  .border-border {
+    border-color: var(--nutrifreeze-border) !important;
+  }
+
+  .divide-border > :not(:last-child) {
+    border-color: var(--nutrifreeze-border) !important;
+  }
+
+  .bg-primary {
+    background-color: var(--nutrifreeze-primary) !important;
+  }
+
+  .hover\:bg-primary\/80:hover {
+    background-color: var(--nutrifreeze-primary-hover) !important;
+  }
+
+  .text-primary {
+    color: var(--nutrifreeze-primary) !important;
+  }
+
+  .border-primary {
+    border-color: var(--nutrifreeze-primary) !important;
+  }
+
+  /* لينكات legacy (logout/edit) — الكلاس ميت في الـ CSS المبني بس نلونه للهوية */
+  .text-interactive {
+    color: var(--nutrifreeze-primary) !important;
+  }
+}
+
+/* ---------- 4. الكروت — أي بوكس bordered من غير خلفية ياخد surface ---------- */
+.account {
+  .order-history-list,
+  .rounded-lg.border.border-border:not(.bg-card):not(.bg-background),
+  [data-slot="item"].border-border {
+    background-color: var(--nutrifreeze-surface) !important;
+    border-color: var(--nutrifreeze-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 2px 10px rgba(44, 36, 30, 0.04) !important;
+  }
+
+  /* صفوف الأوردرات جوا الليست: فصل أخف + hover دافي */
+  .order-history-list > a:hover,
+  .order-history-list a.flex:hover {
+    background-color: rgba(200, 90, 40, 0.05) !important;
+  }
+}
+
+/* ---------- 5. الحقول ---------- */
+.account {
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    border-radius: 10px !important;
+    border-color: var(--nutrifreeze-border) !important;
+  }
+
+  input:not([type="hidden"]):focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--nutrifreeze-primary) !important;
+    box-shadow: 0 0 0 3px rgba(200, 90, 40, 0.1) !important;
+  }
+}
+
+/* ---------- 6. الأزرار ---------- */
+.account [data-slot="button"] {
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* ---------- 7. إصلاحات الاتجاه (RTL) ---------- */
+.account {
+  .text-right {
+    text-align: end !important;
+  }
+
+  .text-left {
+    text-align: start !important;
+  }
+
+  .ml-auto {
+    margin-left: 0 !important;
+    margin-inline-start: auto !important;
+  }
+
+  .mr-4 {
+    margin-right: 0 !important;
+    margin-inline-end: 1rem !important;
+  }
+
+  .-right-2 {
+    right: auto !important;
+    inset-inline-end: -0.5rem !important;
+  }
+}

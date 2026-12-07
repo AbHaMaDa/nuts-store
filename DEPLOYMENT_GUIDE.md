@@ -1,6 +1,6 @@
-# Crispa Store — Deployment Guide
+# Nutrifreeze Store — Deployment Guide
 
-This guide covers deploying the Crispa Store (EverShop 2.4.0 + PostgreSQL)
+This guide covers deploying the Nutrifreeze Store (EverShop 2.4.0 + PostgreSQL)
 to a Linux VPS using GitHub Actions, PM2, and Nginx — with zero-downtime
 deploys and automatic rollback.
 
@@ -34,7 +34,7 @@ VPS (Ubuntu)
   ├─ PM2 (process manager, autorestart)
   ├─ Node.js 20
   ├─ PostgreSQL 13+
-  └─ /www/wwwroot/crispa-store/  (app directory)
+  └─ /www/wwwroot/nutrifreeze-store/  (app directory)
 ```
 
 ---
@@ -54,19 +54,19 @@ Add the following secrets in **GitHub → Repository Settings → Secrets and va
 On your local machine:
 
 ```bash
-ssh-keygen -t ed25519 -C "github-actions-deploy" -f ~/.ssh/crispa_deploy
+ssh-keygen -t ed25519 -C "github-actions-deploy" -f ~/.ssh/nutrifreeze_deploy
 ```
 
 Copy the **public** key to the VPS:
 
 ```bash
-ssh-copy-id -i ~/.ssh/crispa_deploy.pub deploy@YOUR_VPS_IP
+ssh-copy-id -i ~/.ssh/nutrifreeze_deploy.pub deploy@YOUR_VPS_IP
 ```
 
 Copy the **private** key content into the `VPS_SSH_KEY` secret:
 
 ```bash
-cat ~/.ssh/crispa_deploy
+cat ~/.ssh/nutrifreeze_deploy
 ```
 
 > **Security tip:** Use a dedicated deploy user with limited sudo
@@ -105,13 +105,13 @@ sudo -u postgres psql
 Inside the PostgreSQL prompt:
 
 ```sql
-CREATE USER crispa_user WITH PASSWORD 'your_strong_password_here';
-CREATE DATABASE crispa_store OWNER crispa_user;
-GRANT ALL PRIVILEGES ON DATABASE crispa_store TO crispa_user;
+CREATE USER nutrifreeze_user WITH PASSWORD 'your_strong_password_here';
+CREATE DATABASE nutrifreeze_store OWNER nutrifreeze_user;
+GRANT ALL PRIVILEGES ON DATABASE nutrifreeze_store TO nutrifreeze_user;
 \q
 ```
 
-> **Important:** The `crispa_user` needs `CREATE`, `ALTER`, and `DROP`
+> **Important:** The `nutrifreeze_user` needs `CREATE`, `ALTER`, and `DROP`
 > privileges because EverShop runs database migrations automatically on
 > every `evershop start`. The above `GRANT ALL PRIVILEGES` covers this.
 
@@ -128,8 +128,8 @@ pm2 -v
 sudo mkdir -p /www/wwwroot
 sudo chown $USER:$USER /www/wwwroot
 cd /www/wwwroot
-git clone https://github.com/AbHaMaDa/nuts-store.git crispa-store
-cd crispa-store
+git clone https://github.com/AbHaMaDa/nuts-store.git nutrifreeze-store
+cd nutrifreeze-store
 ```
 
 ### 2.6 Configure environment variables
@@ -148,8 +148,8 @@ EVERSHOP_HOME_URL=https://yourdomain.com
 TRUST_PROXY_HOPS=1
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=crispa_store
-DB_USER=crispa_user
+DB_NAME=nutrifreeze_store
+DB_USER=nutrifreeze_user
 DB_PASSWORD=your_strong_password_here
 DB_SSLMODE=disable
 ```
@@ -161,11 +161,11 @@ DB_SSLMODE=disable
 ### 2.7 First-time build and start
 
 ```bash
-cd /www/wwwroot/crispa-store
+cd /www/wwwroot/nutrifreeze-store
 npm ci
 
 # Compile theme and extension sources (src → dist)
-(cd themes/crispa && npx swc src -d dist \
+(cd themes/nutrifreeze && npx swc src -d dist \
   --config-file ../../node_modules/@evershop/evershop/.swcrc \
   --strip-leading-paths --copy-files)
 (cd extensions/sample && npx swc src -d dist \
@@ -186,7 +186,7 @@ After the first `pm2 start`, the database schema is created by migrations.
 Now create the admin user:
 
 ```bash
-cd /www/wwwroot/crispa-store
+cd /www/wwwroot/nutrifreeze-store
 npx evershop user:create \
   --name "Admin" \
   --email "admin@yourdomain.com" \
@@ -225,7 +225,7 @@ sudo systemctl start nginx
 ### 3.2 Create the site configuration
 
 ```bash
-sudo nano /etc/nginx/sites-available/crispa-store
+sudo nano /etc/nginx/sites-available/nutrifreeze-store
 ```
 
 Paste the following (replace `yourdomain.com` with your actual domain):
@@ -281,7 +281,7 @@ server {
 ### 3.3 Enable the site
 
 ```bash
-sudo ln -s /etc/nginx/sites-available/crispa-store /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/nutrifreeze-store /etc/nginx/sites-enabled/
 sudo nginx -t          # Test configuration
 sudo systemctl reload nginx
 ```
@@ -298,14 +298,14 @@ set up auto-renewal. After HTTPS is active, update `EVERSHOP_HOME_URL`
 in your `.env` to use `https://`:
 
 ```bash
-# In /www/wwwroot/crispa-store/.env
+# In /www/wwwroot/nutrifreeze-store/.env
 EVERSHOP_HOME_URL=https://yourdomain.com
 ```
 
 Then reload PM2:
 
 ```bash
-pm2 reload crispa-store --update-env
+pm2 reload nutrifreeze-store --update-env
 ```
 
 ---
@@ -374,16 +374,16 @@ the script:
 ### View PM2 logs
 
 ```bash
-pm2 logs crispa-store
-pm2 logs crispa-store --lines 100
-pm2 logs crispa-store --err    # errors only
+pm2 logs nutrifreeze-store
+pm2 logs nutrifreeze-store --lines 100
+pm2 logs nutrifreeze-store --err    # errors only
 ```
 
 ### Restart the app manually
 
 ```bash
-pm2 restart crispa-store
-pm2 reload crispa-store --update-env   # graceful + env update
+pm2 restart nutrifreeze-store
+pm2 reload nutrifreeze-store --update-env   # graceful + env update
 ```
 
 ### Check app status
@@ -397,26 +397,26 @@ pm2 monit    # real-time monitoring
 
 ```bash
 # Backup
-pg_dump -U crispa_user -h localhost crispa_store > backup_$(date +%Y%m%d_%H%M%S).sql
+pg_dump -U nutrifreeze_user -h localhost nutrifreeze_store > backup_$(date +%Y%m%d_%H%M%S).sql
 
 # Restore (if needed)
-psql -U crispa_user -h localhost crispa_store < backup_YYYYMMDD_HHMMSS.sql
+psql -U nutrifreeze_user -h localhost nutrifreeze_store < backup_YYYYMMDD_HHMMSS.sql
 ```
 
 ### Manual deploy (without GitHub Actions)
 
 ```bash
-cd /www/wwwroot/crispa-store
+cd /www/wwwroot/nutrifreeze-store
 git pull origin main
 npm ci
-(cd themes/crispa && npx swc src -d dist \
+(cd themes/nutrifreeze && npx swc src -d dist \
   --config-file ../../node_modules/@evershop/evershop/.swcrc \
   --strip-leading-paths --copy-files)
 (cd extensions/sample && npx swc src -d dist \
   --config-file ../../node_modules/@evershop/evershop/.swcrc \
   --strip-leading-paths --copy-files)
 npm run build
-pm2 reload crispa-store --update-env
+pm2 reload nutrifreeze-store --update-env
 ```
 
 ---
@@ -426,7 +426,7 @@ pm2 reload crispa-store --update-env
 ### App not starting after deploy
 
 ```bash
-pm2 logs crispa-store --err --lines 50
+pm2 logs nutrifreeze-store --err --lines 50
 ```
 
 Common causes:
@@ -466,7 +466,7 @@ sudo systemctl status nginx
 Run locally to reproduce:
 ```bash
 npm ci
-(cd themes/crispa && npx swc src -d dist \
+(cd themes/nutrifreeze && npx swc src -d dist \
   --config-file ../../node_modules/@evershop/evershop/.swcrc \
   --strip-leading-paths --copy-files)
 (cd extensions/sample && npx swc src -d dist \
