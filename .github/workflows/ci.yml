@@ -168,7 +168,7 @@ jobs:
               for i in $(seq 1 10); do
                 sleep 3
                 STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
-                  http://127.0.0.1:3000 2>/dev/null || echo "000")
+                  "http://127.0.0.1:${PORT}" 2>/dev/null || echo "000")
                 echo "  Attempt $i/10: HTTP $STATUS"
                 if [ "$STATUS" = "200" ] || [ "$STATUS" = "301" ] || [ "$STATUS" = "302" ]; then
                   HEALTH_OK=true

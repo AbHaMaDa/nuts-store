@@ -110,7 +110,7 @@
   </url>
   <url>
     <loc>http://localhost:3000/dried-fruits</loc>
-    <lastmod>2026-11-27T21:52:51.580Z</lastmod>
+    <lastmod>2026-12-07T15:19:18.551Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="ar" href="http://localhost:3000/dried-fruits"/>
@@ -119,7 +119,7 @@
   </url>
   <url>
     <loc>http://localhost:3000/en/dried-fruits</loc>
-    <lastmod>2026-11-27T21:52:51.580Z</lastmod>
+    <lastmod>2026-12-07T15:19:18.551Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="ar" href="http://localhost:3000/dried-fruits"/>
