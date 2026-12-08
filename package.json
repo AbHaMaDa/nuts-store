@@ -10,7 +10,9 @@
     "dev": "evershop dev"
   },
   "dependencies": {
-    "@evershop/evershop": "2.4.0"
+    "@evershop/evershop": "2.4.0",
+    "magic-string": "0.30.21",
+    "@tailwindcss/node": "0.30.21"
   },
   "devDependencies": {
     "@parcel/watcher": "2.6.0",
@@ -22,8 +24,5 @@
     "@types/react": "19.3.0",
     "execa": "9.6.1",
     "typescript": "7.0.2"
-  },
-  "overrides": {
-    "magic-string": "^0.30.21"
   }
 }

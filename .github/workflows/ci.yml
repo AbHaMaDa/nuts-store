@@ -83,6 +83,9 @@ jobs:
             set -u
             export PORT="${APP_PORT:-3000}"
 
+            # ── Fix git ownership for GitHub Actions deploy user ──
+            git config --global --add safe.directory "$APP_DIR"
+
             # ── First-run bootstrap: clone repo if missing ──
             if [ ! -d "$APP_DIR/.git" ]; then
               echo "=== First deploy: cloning repository ==="
