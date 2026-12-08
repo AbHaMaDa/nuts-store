@@ -1,4 +1,5 @@
 import { _ } from '@evershop/evershop/lib/locale/translate/_';
+import { applyLocalePrefix, getLocaleContextIso } from '@evershop/evershop/lib/locale/activeDictionary';
 import React, { useEffect, useRef, useState } from 'react';
 export default function SearchInput() {
     const [keyword, setKeyword] = useState('');
@@ -29,7 +30,7 @@ export default function SearchInput() {
         const trimmed = keyword.trim();
         setOpen(false);
         if (trimmed) {
-            window.location.href = `/search?keyword=${encodeURIComponent(trimmed)}`;
+            window.location.href = applyLocalePrefix(`/search?keyword=${encodeURIComponent(trimmed)}`, getLocaleContextIso());
         }
     };
     return /*#__PURE__*/ React.createElement("div", {

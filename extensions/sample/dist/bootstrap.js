@@ -5,6 +5,11 @@ import uniqid from 'uniqid';
 import { applyWidgetI18n, installWidgetI18n } from './lib/widgetI18n.js';
 import { registerJob } from '@evershop/evershop/lib/cronjob';
 import { hookBeforeUpdatePageData, hookBeforeCreatePage } from '@evershop/evershop/cms/services';
+import { linkLoaderFromBatch, registerLinkLoader } from '@evershop/evershop/lib/widget/linkResolver';
+import { localizeUrl } from '@evershop/evershop/lib/locale/localeContext';
+import { buildUrl } from '@evershop/evershop/lib/router';
+import { getProductUrls } from '@evershop/evershop/catalog/services';
+import { select } from '@evershop/postgres-query-builder';
 export default async function() {
     registerJob({
         name: 'sampleJob',
@@ -118,4 +123,34 @@ export default async function() {
                     });
                 }
             } : filter), 20);
+    // Locale-aware link loaders. Core's built-in loaders resolve url_rewrite
+    // paths WITHOUT the /<locale> prefix (only cms:page localizes), so menu and
+    // widget links to products/categories/blog posts drop the shopper back to
+    // the default language. These re-register the same loaders with localizeUrl
+    // applied — localizeUrl reads the request ALS locale and is a no-op for the
+    // default locale, admin requests, and off-request callers (sitemap, cron).
+    const localized = (path)=>path ? localizeUrl(path) : path;
+    registerLinkLoader('catalog', 'product', linkLoaderFromBatch(async (uuids, connection)=>{
+        const urls = await getProductUrls([
+            ...uuids
+        ], {}, connection);
+        return urls.map(localized);
+    }));
+    const urlRewriteLoader = (entityType, routeId)=>linkLoaderFromBatch(async (uuids, connection)=>{
+            if (uuids.length === 0) return [];
+            const rows = await select('entity_uuid', 'request_path').from('url_rewrite').where('entity_type', '=', entityType).and('entity_uuid', 'IN', [
+                ...uuids
+            ]).execute(connection);
+            const byUuid = new Map(rows.map((r)=>[
+                    r.entity_uuid,
+                    r.request_path
+                ]));
+            return uuids.map((uuid)=>localized(byUuid.get(uuid) ?? buildUrl(routeId, {
+                    uuid
+                })));
+        });
+    registerLinkLoader('catalog', 'category', urlRewriteLoader('category', 'categoryView'));
+    registerLinkLoader('blog', 'post', urlRewriteLoader('blog_post', 'blogPostView'));
+    registerLinkLoader('blog', 'category', urlRewriteLoader('blog_category', 'blogCategoryView'));
+    registerLinkLoader('blog', 'tag', urlRewriteLoader('blog_tag', 'blogTagView'));
 }
