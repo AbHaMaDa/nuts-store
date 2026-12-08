@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@evershop/evershop": "2.4.0",
-    "magic-string": "0.30.21",
-    "@tailwindcss/node": "0.30.21"
+    "tailwindcss": "4.3.3",
+    "@tailwindcss/postcss": "4.3.3"
   },
   "devDependencies": {
     "@parcel/watcher": "2.6.0",
