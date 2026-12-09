@@ -2,18 +2,18 @@ import React, { useEffect } from 'react';
 import PropTypes from 'prop-types';
 
 export default function RtlHandler({ setting }) {
-  const isArabic =
-    setting?.storeLanguage === 'ar' ||
-    (typeof window !== 'undefined' &&
-      (window.location.pathname.startsWith('/ar') ||
-        document.documentElement.lang === 'ar'));
+  // Direction is fixed for this theme — it must NOT follow the store's
+  // default language (storeLanguage), or switching the default in admin
+  // flips the whole site. `lang` still reflects the current page locale.
+  const currentLocale =
+    (typeof window !== 'undefined' && window.eContext?.locale) ||
+    setting?.storeLanguage ||
+    'ar';
 
   useEffect(() => {
-    const dir = isArabic ? 'rtl' : 'ltr';
-    const lang = isArabic ? 'ar' : 'en';
-    document.documentElement.setAttribute('dir', dir);
-    document.documentElement.setAttribute('lang', lang);
-  }, [isArabic]);
+    document.documentElement.setAttribute('dir', 'rtl');
+    document.documentElement.setAttribute('lang', currentLocale);
+  }, [currentLocale]);
 
   return null;
 }
