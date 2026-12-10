@@ -27,7 +27,12 @@ export default function MultiLangFields({ kind }: Props) {
   // The entity UUID is the segment after /edit/ in the admin URL
   // (/admin/products/edit/<uuid>, /admin/collections/edit/<uuid>).
   // /new pages have no entity yet — fields start empty.
-  const entityId = window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
+  // Guarded for SSR: admin pages are server-rendered in production where
+  // `window` does not exist.
+  const entityId =
+    typeof window === 'undefined'
+      ? undefined
+      : window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
 
   useEffect(() => {
     if (!entityId) return;

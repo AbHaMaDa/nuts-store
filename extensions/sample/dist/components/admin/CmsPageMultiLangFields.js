@@ -13,7 +13,9 @@ import { useFormContext } from '@evershop/evershop/components/common/form/Form.j
     const { setValue } = useFormContext();
     // The page UUID is the segment after /edit/ in the admin URL
     // (/admin/cms-pages/edit/<uuid>). /new pages have no entity yet.
-    const entityId = window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
+    // Guarded for SSR: admin pages are server-rendered in production where
+    // `window` does not exist.
+    const entityId = typeof window === 'undefined' ? undefined : window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
     useEffect(()=>{
         if (!entityId) return;
         fetch(`/api/cms-pages/${entityId}/i18n`).then((r)=>r.ok ? r.json() : null).then((data)=>{

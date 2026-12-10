@@ -23,8 +23,16 @@ export default function AttributeI18nFields() {
   const stateRef = useRef({ attributeNameAr, optionTranslations, data });
   stateRef.current = { attributeNameAr, optionTranslations, data };
 
-  // Attribute UUID comes from the edit URL: /admin/attributes/edit/<uuid>
-  const entityId = window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
+  // Attribute UUID comes from the edit URL: /admin/attributes/edit/<uuid>.
+  // Read in an effect, not during render: admin pages are server-rendered in
+  // production where `window` does not exist, and keeping it out of the render
+  // path avoids an SSR/CSR markup mismatch.
+  const [entityId, setEntityId] = useState<string | undefined>();
+  useEffect(() => {
+    setEntityId(
+      window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1]
+    );
+  }, []);
 
   // Load existing i18n data
   useEffect(() => {

@@ -16,7 +16,12 @@ export default function CmsPageMultiLangFields() {
 
   // The page UUID is the segment after /edit/ in the admin URL
   // (/admin/cms-pages/edit/<uuid>). /new pages have no entity yet.
-  const entityId = window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
+  // Guarded for SSR: admin pages are server-rendered in production where
+  // `window` does not exist.
+  const entityId =
+    typeof window === 'undefined'
+      ? undefined
+      : window.location.pathname.match(/\/edit\/([^/?#]+)/)?.[1];
 
   useEffect(() => {
     if (!entityId) return;
