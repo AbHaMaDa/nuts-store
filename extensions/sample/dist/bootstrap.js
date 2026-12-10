@@ -17,6 +17,47 @@ export default async function() {
         resolve: path.resolve(import.meta.dirname, 'crons', 'everyMinute.js'),
         enabled: true
     });
+    // Fix: Allow parent_id to be null for top-level categories
+    // EverShop schema requires numeric parent_id, but top-level categories have no parent
+    addProcessor('updateCategoryDataJsonSchema', (schema)=>{
+        if (schema.properties?.parent_id) {
+            delete schema.properties.parent_id.pattern;
+            schema.properties.parent_id.type = [
+                "string",
+                "number",
+                "null"
+            ];
+        }
+        return schema;
+    }, 10);
+    addProcessor('insertCategoryDataJsonSchema', (schema)=>{
+        if (schema.properties?.parent_id) {
+            delete schema.properties.parent_id.pattern;
+            schema.properties.parent_id.type = [
+                "string",
+                "number",
+                "null"
+            ];
+        }
+        return schema;
+    }, 10);
+    // Convert empty string parent_id to null before database operations
+    addProcessor('categoryDataBeforeUpdate', (data)=>{
+        if (data.parent_id === '' || data.parent_id === undefined) {
+            data.parent_id = null;
+        }
+        return data;
+    }, 10);
+    addProcessor('categoryDataBeforeInsert', (data)=>{
+        if (data.parent_id === '' || data.parent_id === undefined) {
+            data.parent_id = null;
+        }
+        return data;
+    }, 10);
+    // Fix: Remove parent filter to show ALL categories in CategorySelector
+    addProcessor('categoryCollectionFilters', (filters)=>{
+        return filters.filter((f)=>f.key !== 'parent');
+    }, 10);
     // content_i18n holds raw HTML. Merchants sometimes paste markup that was
     // copied from a rendered page or "view source", where tags arrive as
     // entities (&lt;div&gt;). Decode them so the storefront renders HTML
