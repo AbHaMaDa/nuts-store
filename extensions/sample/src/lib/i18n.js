@@ -35,8 +35,19 @@ export function localizedText(i18n, legacy) {
 /** Wrap a plain string/HTML fragment into the EditorJS block shape the
  * storefront description renderer expects (same shape core uses for
  * non-JSON legacy descriptions). */
+export function decodeEscapedHtml(html) {
+  if (typeof html !== 'string' || !html.includes('&lt;')) return html;
+  return html
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
 export function rawHtmlBlocks(html) {
   const rowId = `r__${uuidv4()}`;
+  const decodedHtml = decodeEscapedHtml(html);
   return [
     {
       size: 1,
@@ -51,7 +62,7 @@ export function rawHtmlBlocks(html) {
               {
                 id: 'AU89ItzUa7',
                 type: 'raw',
-                data: { html }
+                data: { html: decodedHtml }
               }
             ],
             version: '2.30.2'
