@@ -1,3 +1,27 @@
+/* Fixed responsive hero frame; avoid letting each slide's source ratio set page height. */
+.evershop-slideshow__view {
+  aspect-ratio: auto !important;
+  height: clamp(420px, 48vw, 600px) !important;
+}
+
+.evershop-slideshow__image {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+
+@media (min-width: 600px) and (max-width: 1023px) {
+  .evershop-slideshow__view {
+    height: clamp(420px, 48vw, 490px) !important;
+  }
+}
+
+@media (max-width: 599px) {
+  .evershop-slideshow__view {
+    height: clamp(300px, 58svh, 420px) !important;
+  }
+}
+
 /* ================= 1. الشاشات الكبيرة (1024px فأكبر): بداية الكلام من اليمين زي البانر ================= */
 .evershop-slideshow__overlay {
   position: absolute !important;
