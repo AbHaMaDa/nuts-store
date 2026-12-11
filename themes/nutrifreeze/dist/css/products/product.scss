@@ -321,7 +321,8 @@
     opacity: 1 !important;
     visibility: visible !important;
     transform: none !important;
-    translate: none !important;
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
     transition: none !important;
     display: flex !important;
     width: 100% !important;
@@ -335,7 +336,8 @@
       opacity: 1 !important;
       visibility: visible !important;
       transform: none !important;
-      translate: none !important;
+      --tw-translate-x: 0px !important;
+      --tw-translate-y: 0px !important;
       transition: background-color 0.2s ease !important;
       position: static !important;
       width: 100% !important;
