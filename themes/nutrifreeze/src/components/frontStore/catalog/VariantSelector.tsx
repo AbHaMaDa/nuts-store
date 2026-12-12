@@ -8,7 +8,13 @@ import { _ } from '@evershop/evershop/lib/locale/translate/_';
 import React, { useEffect, useMemo } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-const processAttributes = (vs: any, attributes: any[], currentUrl: string, currentProductId: any) => {
+const processAttributes = (
+  vs: any,
+  attributes: any[],
+  currentUrl: string,
+  currentProductId: any,
+  currentSku?: string
+) => {
   if (!vs) return [];
   const selectedOptions: { attributeCode: string; optionId: number }[] = [];
 
@@ -16,9 +22,13 @@ const processAttributes = (vs: any, attributes: any[], currentUrl: string, curre
   const search = queryStart >= 0 ? currentUrl.slice(queryStart).split('#')[0] : '';
   const urlParams = new URLSearchParams(search);
 
-  const currentVariantItem = vs.items?.find(
-    (item: any) => String(item.productId) === String(currentProductId)
-  );
+  const cleanCurrentPath = currentUrl.split('?')[0].replace(/\/$/, '');
+
+  // 1. البحث عن الـ variant المطابق للمنتج المفتوح عبر productId أو SKU أو رابط المنتج
+  const currentVariantItem =
+    vs.items?.find((item: any) => String(item.productId) === String(currentProductId)) ||
+    vs.items?.find((item: any) => currentSku && String(item.sku) === String(currentSku)) ||
+    vs.items?.find((item: any) => item.url && cleanCurrentPath.endsWith(item.url.replace(/\/$/, '')));
 
   let newAttributes = attributes.map((attribute) => {
     const params = Array.from(urlParams.entries());
@@ -28,6 +38,7 @@ const processAttributes = (vs: any, attributes: any[], currentUrl: string, curre
         attribute.options.find((option: any) => Number(option.optionId) === parseInt(value, 10))
     );
 
+    // 2. المطابقة من currentVariantItem
     if (!check && currentVariantItem) {
       const matchedAttr = currentVariantItem.attributes?.find(
         (attr: any) => attr.attributeCode === attribute.attributeCode
@@ -37,12 +48,27 @@ const processAttributes = (vs: any, attributes: any[], currentUrl: string, curre
       }
     }
 
+    // 3. المطابقة من option.productId داخل attribute.options
     if (!check && currentProductId) {
       const matchedOption = attribute.options?.find(
         (opt: any) => String(opt.productId) === String(currentProductId)
       );
       if (matchedOption) {
         check = [attribute.attributeCode, String(matchedOption.optionId)];
+      }
+    }
+
+    // 4. المطابقة من رقم الوزن في رابط المنتج (مثل -50g مع "50 جرام" أو "50g")
+    if (!check) {
+      const weightMatch = cleanCurrentPath.match(/-(\d+)\s*(g|gm|gram|kg)/i);
+      if (weightMatch) {
+        const num = weightMatch[1];
+        const matchedByText = attribute.options?.find((opt: any) =>
+          String(opt.optionText || '').includes(num)
+        );
+        if (matchedByText) {
+          check = [attribute.attributeCode, String(matchedByText.optionId)];
+        }
       }
     }
 
@@ -116,7 +142,7 @@ export function VariantSelector({
   AttributeRenderer?: any;
   OptionRenderer?: any;
 }) {
-  const { variantGroup: vs, productId } = useProduct();
+  const { variantGroup: vs, productId, sku } = useProduct();
   const {
     config: {
       pageMeta: {
@@ -131,8 +157,8 @@ export function VariantSelector({
   const AppContextDispatch = useAppDispatch();
 
   const initialAttributes = useMemo(
-    () => processAttributes(vs, vs?.variantAttributes || [], currentProductUrl, productId),
-    [vs, currentProductUrl, productId]
+    () => processAttributes(vs, vs?.variantAttributes || [], currentProductUrl, productId, sku),
+    [vs, currentProductUrl, productId, sku]
   );
 
   const [attributes, setAttributes] = React.useState(initialAttributes);
@@ -147,11 +173,12 @@ export function VariantSelector({
       vs,
       vs?.variantAttributes || [],
       currentProductUrl,
-      productId
+      productId,
+      sku
     );
     setAttributes(newAttributes);
     attributeRef.current = newAttributes;
-  }, [vs, productId, currentProductUrl]);
+  }, [vs, productId, sku, currentProductUrl]);
 
   const handleOptionClick = async (attributeCode: string, optionId: number) => {
     const url = new URL(window.location.href);
