@@ -112,6 +112,13 @@
   color: var(--nutrifreeze-text);
 }
 
+.blog-post-single .blog-number-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 @media (min-width: 768px) {
   .blog-home,
   .blog-post-single {
@@ -122,7 +129,7 @@
 @media (max-width: 599px) {
   .blog-home,
   .blog-post-single {
-    padding-inline: 16px;
+    padding-inline: 20px;
   }
 
   .blog-home {
@@ -143,6 +150,17 @@
 
   .blog-post-single article {
     max-width: 100%;
+  }
+
+  .blog-post-single article p,
+  .blog-post-single article li,
+  .blog-post-single article h2,
+  .blog-post-single article h3 {
+    margin-inline: 0;
+  }
+
+  .blog-post-single article li {
+    padding-inline-start: 2px;
   }
 
   .blog-post-single article > div:first-child header h1 {
