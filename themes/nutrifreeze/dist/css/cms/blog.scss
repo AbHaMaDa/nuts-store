@@ -169,6 +169,7 @@ main:has(.blog-post-single) [data-slot="breadcrumb"] {
   .blog-post-card > p {
     display: -webkit-box;
     -webkit-line-clamp: 4;
+    line-clamp: 4;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
