@@ -226,7 +226,38 @@
   }
 }
 
-/* ================= 8. هوامش صفحة المنتجات/الكولكشن + السلة ================= */
+/* ================= 8. هوامش وصف الكاتجوري والموبايل ================= */
+@media (max-width: 599px) {
+  .category__general {
+    margin-bottom: 20px !important;
+  }
+
+  .category__hero {
+    height: 250px !important;
+  }
+
+  .category__hero > div:last-child {
+    padding-inline: 20px !important;
+  }
+
+  .category__hero .category__name {
+    font-size: 1.55rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .category__hero .category__description {
+    max-height: 132px !important;
+    overflow: auto !important;
+    font-size: 0.82rem !important;
+    line-height: 1.55 !important;
+  }
+
+  .category__info {
+    padding-inline: 4px !important;
+  }
+}
+
+/* ================= 9. هوامش صفحة المنتجات/الكولكشن + السلة ================= */
 .page-width:has(.product__listing__right__column),
 .page-width:has(.category__right__column),
 .page-width:has(.cart) {
