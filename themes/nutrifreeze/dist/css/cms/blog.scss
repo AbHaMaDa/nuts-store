@@ -1,4 +1,12 @@
 /* Nutrifreeze blog listing and article pattern */
+main:has(.blog-home) [data-slot="breadcrumb"] {
+  padding-inline: 20px;
+}
+
+main:has(.blog-post-single) [data-slot="breadcrumb"] {
+  padding-inline: 20px;
+}
+
 .blog-home {
   max-width: 1320px;
   margin-inline: auto;
@@ -120,6 +128,11 @@
 }
 
 @media (min-width: 768px) {
+  main:has(.blog-home) [data-slot="breadcrumb"],
+  main:has(.blog-post-single) [data-slot="breadcrumb"] {
+    padding-inline: 32px;
+  }
+
   .blog-home,
   .blog-post-single {
     padding-inline: 32px;
@@ -127,9 +140,21 @@
 }
 
 @media (max-width: 599px) {
+  .page-width:has(.blog-post-single),
+  .page-width:has(.blog-home) {
+    padding-inline: 20px;
+  }
+
+  main:has(.blog-home) [data-slot="breadcrumb"],
+  main:has(.blog-post-single) [data-slot="breadcrumb"] {
+    padding-inline: 20px;
+  }
+
   .blog-home,
   .blog-post-single {
-    padding-inline: 20px;
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
   }
 
   .blog-home {
@@ -148,15 +173,35 @@
     overflow: hidden;
   }
 
+  .blog-post-single {
+    box-sizing: border-box;
+  }
+
   .blog-post-single article {
     max-width: 100%;
+  }
+
+  .blog-post-single article,
+  .blog-post-single article > div,
+  .blog-post-single article .ce-block,
+  .blog-post-single article h1,
+  .blog-post-single article h2,
+  .blog-post-single article h3,
+  .blog-post-single article p,
+  .blog-post-single article li,
+  .blog-post-single article img {
+    box-sizing: border-box;
+    width: 100%;
   }
 
   .blog-post-single article p,
   .blog-post-single article li,
   .blog-post-single article h2,
-  .blog-post-single article h3 {
+  .blog-post-single article h3,
+  .blog-post-single article b,
+  .blog-post-single article strong {
     margin-inline: 0;
+    max-width: 100%;
   }
 
   .blog-post-single article li {
