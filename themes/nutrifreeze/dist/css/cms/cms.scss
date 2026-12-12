@@ -6,6 +6,8 @@
           └─ .editor (محتوى الصفحة من EditorJS)
 */
 
+@import './blog.scss';
+
 /* ---------- هوامش الصفحة — نفس معالجة صفحات المنتجات/السلة ---------- */
 .page-width:has(.cms-page) {
   padding-inline: 20px !important;

@@ -173,7 +173,15 @@ export default {
       // Pages may pre-set their own breadcrumbs via setPageMetaInfo; honor them.
       const presetCrumbs = get(context, 'pageInfo.breadcrumbs');
       if (Array.isArray(presetCrumbs) && presetCrumbs.length > 0) {
-        return presetCrumbs;
+        return presetCrumbs.map((crumb) => {
+          let title = crumb.title;
+          if (title === 'Home') title = translate('Home');
+          if (title === 'Blog') title = translate('Blog');
+          return {
+            title,
+            url: localizeUrl(crumb.url)
+          };
+        });
       }
 
       const urlPath = stripLocalePrefix(context.originalUrl);
