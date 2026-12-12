@@ -12,8 +12,7 @@ const processAttributes = (
   vs: any,
   attributes: any[],
   currentUrl: string,
-  currentProductId: any,
-  currentSku?: string
+  currentProduct: any
 ) => {
   if (!vs) return [];
   const selectedOptions: { attributeCode: string; optionId: number }[] = [];
@@ -22,13 +21,8 @@ const processAttributes = (
   const search = queryStart >= 0 ? currentUrl.slice(queryStart).split('#')[0] : '';
   const urlParams = new URLSearchParams(search);
 
-  const cleanCurrentPath = currentUrl.split('?')[0].replace(/\/$/, '');
-
-  // 1. البحث عن الـ variant المطابق للمنتج المفتوح عبر productId أو SKU أو رابط المنتج
-  const currentVariantItem =
-    vs.items?.find((item: any) => String(item.productId) === String(currentProductId)) ||
-    vs.items?.find((item: any) => currentSku && String(item.sku) === String(currentSku)) ||
-    vs.items?.find((item: any) => item.url && cleanCurrentPath.endsWith(item.url.replace(/\/$/, '')));
+  // خصائص المنتج المفتوح حالياً (نفس اللي بتظهر في جدول المواصفات زي الوزن: 50 جرام)
+  const productAttrs: any[] = currentProduct?.attributes || [];
 
   let newAttributes = attributes.map((attribute) => {
     const params = Array.from(urlParams.entries());
@@ -38,37 +32,38 @@ const processAttributes = (
         attribute.options.find((option: any) => Number(option.optionId) === parseInt(value, 10))
     );
 
-    // 2. المطابقة من currentVariantItem
-    if (!check && currentVariantItem) {
-      const matchedAttr = currentVariantItem.attributes?.find(
+    // 1. المطابقة المباشرة من خصائص المنتج المفتوح (product.attributes)
+    if (!check && productAttrs.length > 0) {
+      const currentAttr = productAttrs.find(
+        (a: any) => a.attributeCode === attribute.attributeCode
+      );
+      if (currentAttr) {
+        // جرب تطابق بالـ optionId أولاً، ولو مش موجود طابق بالـ optionText (مثل "50 جرام")
+        const matchedOption =
+          attribute.options?.find(
+            (opt: any) => Number(opt.optionId) === Number(currentAttr.optionId)
+          ) ||
+          attribute.options?.find(
+            (opt: any) =>
+              String(opt.optionText || '').trim() === String(currentAttr.optionText || '').trim()
+          );
+
+        if (matchedOption) {
+          check = [attribute.attributeCode, String(matchedOption.optionId)];
+        }
+      }
+    }
+
+    // 2. خطة بديلة: المطابقة من vs.items عبر productId
+    if (!check && currentProduct?.productId) {
+      const currentVariantItem = vs.items?.find(
+        (item: any) => String(item.productId) === String(currentProduct.productId)
+      );
+      const matchedAttr = currentVariantItem?.attributes?.find(
         (attr: any) => attr.attributeCode === attribute.attributeCode
       );
       if (matchedAttr) {
         check = [attribute.attributeCode, String(matchedAttr.optionId)];
-      }
-    }
-
-    // 3. المطابقة من option.productId داخل attribute.options
-    if (!check && currentProductId) {
-      const matchedOption = attribute.options?.find(
-        (opt: any) => String(opt.productId) === String(currentProductId)
-      );
-      if (matchedOption) {
-        check = [attribute.attributeCode, String(matchedOption.optionId)];
-      }
-    }
-
-    // 4. المطابقة من رقم الوزن في رابط المنتج (مثل -50g مع "50 جرام" أو "50g")
-    if (!check) {
-      const weightMatch = cleanCurrentPath.match(/-(\d+)\s*(g|gm|gram|kg)/i);
-      if (weightMatch) {
-        const num = weightMatch[1];
-        const matchedByText = attribute.options?.find((opt: any) =>
-          String(opt.optionText || '').includes(num)
-        );
-        if (matchedByText) {
-          check = [attribute.attributeCode, String(matchedByText.optionId)];
-        }
       }
     }
 
@@ -142,7 +137,8 @@ export function VariantSelector({
   AttributeRenderer?: any;
   OptionRenderer?: any;
 }) {
-  const { variantGroup: vs, productId, sku } = useProduct();
+  const product = useProduct();
+  const { variantGroup: vs, productId } = product;
   const {
     config: {
       pageMeta: {
@@ -157,8 +153,8 @@ export function VariantSelector({
   const AppContextDispatch = useAppDispatch();
 
   const initialAttributes = useMemo(
-    () => processAttributes(vs, vs?.variantAttributes || [], currentProductUrl, productId, sku),
-    [vs, currentProductUrl, productId, sku]
+    () => processAttributes(vs, vs?.variantAttributes || [], currentProductUrl, product),
+    [vs, currentProductUrl, product]
   );
 
   const [attributes, setAttributes] = React.useState(initialAttributes);
@@ -173,12 +169,11 @@ export function VariantSelector({
       vs,
       vs?.variantAttributes || [],
       currentProductUrl,
-      productId,
-      sku
+      product
     );
     setAttributes(newAttributes);
     attributeRef.current = newAttributes;
-  }, [vs, productId, sku, currentProductUrl]);
+  }, [vs, productId, product, currentProductUrl]);
 
   const handleOptionClick = async (attributeCode: string, optionId: number) => {
     const url = new URL(window.location.href);
