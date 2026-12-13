@@ -143,4 +143,3 @@ export function VariantSelector({ AttributeRenderer = DefaultVariantAttribute, O
         className: "text-destructive"
     }, _('Please select variant options')));
 }
-

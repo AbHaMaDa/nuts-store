@@ -111,4 +111,3 @@ export const ProductListItemRender = ({ product, imageWidth, imageHeight, layout
         className: "w-full"
     })));
 };
-

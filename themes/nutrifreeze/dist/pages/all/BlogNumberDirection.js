@@ -67,4 +67,3 @@ export const layout = {
     areaId: 'body',
     sortOrder: 3
 };
-
