@@ -141,6 +141,7 @@ export default async function() {
                 ...filter,
                 callback: (query, operation, val, currentFilters)=>{
                     const bindingKey = `keyword_i18n_${uniqid()}`;
+                    const partialBindingKey = `keyword_i18n_partial_${uniqid()}`;
                     query.getWhere().addRaw('AND', `product.product_id IN (
                     WITH keyword_matches AS MATERIALIZED (
                       SELECT product_description_product_id FROM product_description
@@ -152,10 +153,24 @@ export default async function() {
                               COALESCE((SELECT string_agg(v.val, ' ')
                                         FROM jsonb_each_text(description_i18n) AS v(key, val)), '')
                             ) @@ websearch_to_tsquery('simple', :${bindingKey})
+                      UNION ALL
+                      SELECT product_description_product_id FROM product_description
+                      WHERE strpos(
+                        lower(
+                          COALESCE(name, '') || ' ' ||
+                          COALESCE((SELECT string_agg(v.val, ' ')
+                                    FROM jsonb_each_text(name_i18n) AS v(key, val)), '') || ' ' ||
+                          COALESCE(description, '') || ' ' ||
+                          COALESCE((SELECT string_agg(v.val, ' ')
+                                    FROM jsonb_each_text(description_i18n) AS v(key, val)), '')
+                        ),
+                        lower(:${partialBindingKey})
+                      ) > 0
                     )
                     SELECT product_description_product_id FROM keyword_matches
                   )`, {
-                        [bindingKey]: val
+                        [bindingKey]: val,
+                        [partialBindingKey]: val
                     });
                     currentFilters.push({
                         key: 'keyword',

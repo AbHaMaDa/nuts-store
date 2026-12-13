@@ -104,6 +104,19 @@
   }
 }
 
+/* وزن المنتج */
+.product__list__weight {
+  width: 100% !important;
+  margin: 0 !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  color: var(--nutrifreeze-muted) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
 /* السعر والسعر القديم المشطوب (.regular-price) */
 .product__list__price {
   width: 100% !important;
@@ -205,6 +218,10 @@
   .product__list__name {
     font-size: 0.88rem !important;
     line-height: 1.4 !important;
+  }
+
+  .product__list__weight {
+    font-size: 0.74rem !important;
   }
 
   .product__list__price {
