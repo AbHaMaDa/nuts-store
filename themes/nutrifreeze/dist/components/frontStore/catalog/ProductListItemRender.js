@@ -4,12 +4,13 @@ import { ProductListAddToCart } from '@components/frontStore/catalog/ProductList
 import { _ } from '@evershop/evershop/lib/locale/translate/_';
 import React from 'react';
 const ProductWeight = ({ product })=>{
-    if (!product.weight || !(product.weight.value > 0)) {
+    const weightAttr = product.attributes?.find((attr)=>attr.attributeCode === 'weight' && attr.optionText);
+    if (!weightAttr) {
         return null;
     }
     return /*#__PURE__*/ React.createElement("div", {
         className: "product__list__weight"
-    }, product.weight.text || `${product.weight.value} ${product.weight.unit || ''}`);
+    }, weightAttr.optionText);
 };
 export const ProductListItemRender = ({ product, imageWidth, imageHeight, layout = 'grid', showAddToCart = false, customAddToCartRenderer })=>{
     if (layout === 'list') {
@@ -110,3 +111,4 @@ export const ProductListItemRender = ({ product, imageWidth, imageHeight, layout
         className: "w-full"
     })));
 };
+

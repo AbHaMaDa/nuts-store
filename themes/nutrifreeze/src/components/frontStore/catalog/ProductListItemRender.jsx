@@ -5,14 +5,13 @@ import { _ } from '@evershop/evershop/lib/locale/translate/_';
 import React from 'react';
 
 const ProductWeight = ({ product }) => {
-  if (!product.weight || !(product.weight.value > 0)) {
+  const weightAttr = product.attributes?.find(
+    (attr) => attr.attributeCode === 'weight' && attr.optionText
+  );
+  if (!weightAttr) {
     return null;
   }
-  return (
-    <div className="product__list__weight">
-      {product.weight.text || `${product.weight.value} ${product.weight.unit || ''}`}
-    </div>
-  );
+  return <div className="product__list__weight">{weightAttr.optionText}</div>;
 };
 
 export const ProductListItemRender = ({

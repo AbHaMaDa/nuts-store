@@ -4,9 +4,9 @@ export default function ProductWeight() {
 
 export const fragments = `
   fragment Product on Product {
-    weight {
-      value
-      text
+    attributes: attributeIndex {
+      attributeCode
+      optionText
     }
   }
 `;
