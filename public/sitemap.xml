@@ -15,4 +15,12 @@
   <sitemap>
     <loc>http://localhost:3000/sitemap-static.xml</loc>
   </sitemap>
+  <sitemap>
+    <loc>http://localhost:3000/sitemap-blog-posts.xml</loc>
+    <lastmod>2026-12-12T20:45:18.992Z</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>http://localhost:3000/sitemap-blog-categories.xml</loc>
+    <lastmod>2026-12-12T20:44:37.055Z</lastmod>
+  </sitemap>
 </sitemapindex>

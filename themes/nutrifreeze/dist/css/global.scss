@@ -1181,6 +1181,17 @@ footer.footer {
     text-align: center !important;
     font-size: 0.82rem !important;
     color: rgba(243, 236, 225, 0.72) !important;
+
+    a,
+    a:hover,
+    a:focus {
+      color: rgba(243, 236, 225, 0.72) !important;
+      text-decoration: none !important;
+    }
+
+    a:hover {
+      text-decoration: underline !important;
+    }
   }
 }
 

@@ -1,0 +1,35 @@
+{
+  "theme_name": "NutriFreeze",
+  "version": "0.1.0",
+  "widgets": [],
+  "placements": [],
+  "metafieldDefinitions": [
+    {
+      "ownerType": "shop",
+      "namespace": "nutrifreeze",
+      "key": "footer_credit_text",
+      "name": "Footer credit text",
+      "description": "Text shown before the developer name in the store footer credit line.",
+      "type": "short_text",
+      "appearance": { "placeholder": "Designed & Developed by" }
+    },
+    {
+      "ownerType": "shop",
+      "namespace": "nutrifreeze",
+      "key": "footer_credit_name",
+      "name": "Footer credit name",
+      "description": "Name shown as a link in the store footer credit line.",
+      "type": "short_text",
+      "appearance": { "placeholder": "ABHaMaDa" }
+    },
+    {
+      "ownerType": "shop",
+      "namespace": "nutrifreeze",
+      "key": "footer_credit_url",
+      "name": "Footer credit URL",
+      "description": "URL the footer credit name links to.",
+      "type": "url",
+      "appearance": { "placeholder": "https://abportfolio-eta.vercel.app/" }
+    }
+  ]
+}
