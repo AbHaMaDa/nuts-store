@@ -179,6 +179,7 @@
    .checkout-success متوسّط أصلًا (mx-auto max-w-2xl) — الناقص كان
    الـ padding الجانبي للصفحة + خلفية الكروت (كانت border بس من غير bg). */
 .checkout-success {
+  .nf-success__card,
   .customer-info,
   .checkout__summary {
     background-color: var(--nutrifreeze-surface) !important;
