@@ -7,6 +7,7 @@ import {
   installWidgetI18n
 } from './lib/widgetI18n.js';
 import { registerJob } from '@evershop/evershop/lib/cronjob';
+import { registerRegionProvider } from '@evershop/evershop/lib/address';
 import {
   hookBeforeUpdatePageData,
   hookAfterUpdatePageData,
@@ -23,6 +24,59 @@ import { getProductUrls } from '@evershop/evershop/catalog/services';
 import { select } from '@evershop/postgres-query-builder';
 
 export default async function () {
+  // Egypt's governorates. The bundled list only has ISO transliterations
+  // ("Al Iskandariyah", "Ad Daqahliyah"), shown as-is in every language. Same
+  // keys (they are stored on orders and addresses), proper names: `name` is
+  // Arabic and shown when the shopper's language is Arabic (Egypt's native
+  // language in the address registry); `latinName` is shown otherwise.
+  const EGYPT_GOVERNORATES: Array<[string, string, string]> = [
+    ['EG-ALX', 'الإسكندرية', 'Alexandria'],
+    ['EG-ASN', 'أسوان', 'Aswan'],
+    ['EG-AST', 'أسيوط', 'Asyut'],
+    ['EG-BA', 'البحر الأحمر', 'Red Sea'],
+    ['EG-BH', 'البحيرة', 'Beheira'],
+    ['EG-BNS', 'بني سويف', 'Beni Suef'],
+    ['EG-C', 'القاهرة', 'Cairo'],
+    ['EG-DK', 'الدقهلية', 'Dakahlia'],
+    ['EG-DT', 'دمياط', 'Damietta'],
+    ['EG-FYM', 'الفيوم', 'Faiyum'],
+    ['EG-GH', 'الغربية', 'Gharbia'],
+    ['EG-GZ', 'الجيزة', 'Giza'],
+    ['EG-IS', 'الإسماعيلية', 'Ismailia'],
+    ['EG-JS', 'جنوب سيناء', 'South Sinai'],
+    ['EG-KB', 'القليوبية', 'Qalyubia'],
+    ['EG-KFS', 'كفر الشيخ', 'Kafr El Sheikh'],
+    ['EG-KN', 'قنا', 'Qena'],
+    ['EG-LX', 'الأقصر', 'Luxor'],
+    ['EG-MN', 'المنيا', 'Minya'],
+    ['EG-MNF', 'المنوفية', 'Monufia'],
+    ['EG-MT', 'مطروح', 'Matrouh'],
+    ['EG-PTS', 'بورسعيد', 'Port Said'],
+    ['EG-SHG', 'سوهاج', 'Sohag'],
+    ['EG-SHR', 'الشرقية', 'Sharqia'],
+    ['EG-SIN', 'شمال سيناء', 'North Sinai'],
+    ['EG-SUZ', 'السويس', 'Suez'],
+    ['EG-WAD', 'الوادي الجديد', 'New Valley']
+  ];
+  registerRegionProvider('EG', {
+    levels: ['administrative_area'],
+    list: (parentPath: string[], locale?: string) => {
+      if (parentPath.length > 0) return [];
+      const isArabic = (locale || '').toLowerCase().startsWith('ar');
+      const regions = EGYPT_GOVERNORATES.map(([key, name, latinName]) => ({
+        key,
+        name,
+        latinName,
+        isoCode: key
+      }));
+      // Alphabetical in the shopper's own language.
+      return regions.sort((a, b) =>
+        isArabic
+          ? a.name.localeCompare(b.name, 'ar')
+          : a.latinName.localeCompare(b.latinName, 'en')
+      );
+    }
+  });
   registerJob({
     name: 'sampleJob',
     schedule: '*/1 * * * *', // Runs every minute
