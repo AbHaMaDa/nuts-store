@@ -29,13 +29,12 @@ import React from 'react';
  * Theme override of core's ShippingMethods (same path, so it shadows core).
  *
  * Differences from core, everything else is core's code:
- *  1. When exactly one shipping method is offered, it is selected for the
- *     shopper. Selecting runs the address form's validation (core's
- *     `updateShipment`), which would flag every still-empty field red the
- *     moment the methods list appears. So the auto-selection waits until
- *     every required address field is filled and passes its pattern, i.e.
- *     until the validation would pass silently. The hidden `shippingMethod`
- *     input is kept mounted during a re-quote so the selection survives it.
+ *  1. When exactly one shipping method is offered, it is shown selected
+ *     right away. Saving it to the cart runs the address form's validation
+ *     (core's `updateShipment`), which would flag every still-empty field
+ *     red, so that save waits until every required address field is filled
+ *     and passes its pattern. The hidden `shippingMethod` input is kept
+ *     mounted during a re-quote so the selection survives it.
  *  2. After a method is chosen, later edits to the address (the shopper
  *     finishing the address line, fixing a phone digit) are written to the
  *     checkout data. Core snapshots the address once, at selection time, so
@@ -148,12 +147,36 @@ export function ShippingMethods({
   );
   const onlyMethod = methods?.length === 1 ? methods[0] : undefined;
   const addressComplete = isAddressComplete(schema, watchedAddress);
-  // Retried whenever the selection is missing (the shipping-methods re-quote
-  // that follows an address change can drop it), except for an address that
-  // already FAILED once: a server error must not retry in a loop, and the
-  // shopper can still click the method.
-  const failedAttempt = React.useRef(null);
-  const attemptKey = `${onlyMethod?.code ?? ''}|${JSON.stringify(
+  // 1a. Show it selected as soon as it is the only option, even while the
+  //     rest of the address is still empty. This only sets the form value and
+  //     the checkout data (sent with the order); it runs no validation, so no
+  //     field turns red.
+  React.useEffect(() => {
+    if (
+      isLoading ||
+      isProcessing ||
+      formState.disabled ||
+      !onlyMethod ||
+      currentValue === onlyMethod.code
+    ) {
+      return;
+    }
+    setValue('shippingMethod', onlyMethod.code);
+    form.clearErrors('shippingMethod');
+    updateCheckoutData({
+      shippingMethod: onlyMethod.code,
+      shippingProvider: onlyMethod.providerCode,
+      shippingAddress: form.getValues('shippingAddress')
+    });
+  }, [isLoading, isProcessing, formState.disabled, onlyMethod?.code, currentValue]);
+
+  // 1b. Save address + method to the cart (so the order summary includes the
+  //     shipping cost) once the address is complete, i.e. once core's
+  //     validation in `onSelect` passes silently. Once per address; an
+  //     address that failed is not retried in a loop (a click still works).
+  const syncedKey = React.useRef(null);
+  const failedKey = React.useRef(null);
+  const syncKey = `${onlyMethod?.code ?? ''}|${JSON.stringify(
     watchedAddress ?? {}
   )}`;
   React.useEffect(() => {
@@ -163,17 +186,19 @@ export function ShippingMethods({
       formState.disabled ||
       !onlyMethod ||
       !addressComplete ||
-      currentValue === onlyMethod.code ||
-      failedAttempt.current === attemptKey
+      syncedKey.current === syncKey ||
+      failedKey.current === syncKey
     ) {
       return undefined;
     }
-    // Short wait so a re-quote started by the same keystroke (the checkout
-    // waits 800 ms after the last address change) goes first.
+    // Let the shipping re-quote that the checkout starts 800 ms after the
+    // last address change go first.
     const timer = setTimeout(async () => {
       const ok = await handleMethodSelect(onlyMethod);
-      if (!ok) {
-        failedAttempt.current = attemptKey;
+      if (ok) {
+        syncedKey.current = syncKey;
+      } else {
+        failedKey.current = syncKey;
       }
     }, 1000);
     return () => clearTimeout(timer);
@@ -183,8 +208,7 @@ export function ShippingMethods({
     formState.disabled,
     onlyMethod?.code,
     addressComplete,
-    currentValue,
-    attemptKey
+    syncKey
   ]);
 
   // ---- 2. Keep the checkout data's address current after a method is set ----
