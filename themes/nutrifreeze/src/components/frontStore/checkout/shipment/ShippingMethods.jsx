@@ -68,6 +68,28 @@ function isAddressComplete(schema, values) {
   });
 }
 
+/**
+ * A detached copy of the form's shipping address. Never hand the checkout
+ * state the form's own object: the checkout reducer (Immer) freezes what it
+ * stores, and react-hook-form writes into that same object on every
+ * keystroke.
+ */
+function addressSnapshot(form) {
+  const values = form.getValues('shippingAddress');
+  return values ? JSON.parse(JSON.stringify(values)) : values;
+}
+
+/** Replaces a frozen address object inside the form with an unfrozen copy. */
+function releaseFrozenAddress(form) {
+  // `setValue` skips a deep-equal value, so swap the object in the form's
+  // value store directly (`control._formValues` is that live object).
+  const store = form.control?._formValues;
+  const values = store?.shippingAddress;
+  if (values && typeof values === 'object' && Object.isFrozen(values)) {
+    store.shippingAddress = JSON.parse(JSON.stringify(values));
+  }
+}
+
 // Skeleton component for loading state
 function ShippingMethodSkeleton() {
   return (
@@ -104,8 +126,13 @@ export function ShippingMethods({
   onSelect
 }) {
   const ready = addressReady ?? Boolean(shippingAddress?.country);
-  const { form } = useCheckout();
+  const { form, checkoutData } = useCheckout();
   const { updateCheckoutData } = useCheckoutDispatch();
+  // Any checkout-state update may have frozen the form's address object (see
+  // `releaseFrozenAddress`); undo that before the shopper's next keystroke.
+  React.useEffect(() => {
+    releaseFrozenAddress(form);
+  }, [checkoutData]);
   const { formState, setValue, watch } = form;
   const [isProcessing, setIsProcessing] = React.useState(false);
   const currentValue = watch('shippingMethod');
@@ -123,6 +150,11 @@ export function ShippingMethods({
     try {
       setIsProcessing(true);
       const result = await Promise.resolve(onSelect(method));
+      // Core's `onSelect` stores the form's own address object in the
+      // checkout state, which Immer freezes; the form then throws on the
+      // next keystroke ("Cannot assign to read only property"). Give the
+      // form a fresh, unfrozen copy of its values.
+      releaseFrozenAddress(form);
       if (result) {
         // Only update the form value if onSelect returns true. Clear a
         // "please select a shipping method" error left by an earlier submit.
@@ -166,7 +198,7 @@ export function ShippingMethods({
     updateCheckoutData({
       shippingMethod: onlyMethod.code,
       shippingProvider: onlyMethod.providerCode,
-      shippingAddress: form.getValues('shippingAddress')
+      shippingAddress: addressSnapshot(form)
     });
   }, [isLoading, isProcessing, formState.disabled, onlyMethod?.code, currentValue]);
 
@@ -223,7 +255,7 @@ export function ShippingMethods({
     }
     const timer = setTimeout(() => {
       lastSyncedAddress.current = serialized;
-      updateCheckoutData({ shippingAddress: form.getValues('shippingAddress') });
+      updateCheckoutData({ shippingAddress: addressSnapshot(form) });
     }, 500);
     return () => clearTimeout(timer);
   }, [currentValue, watchedAddress, isProcessing]);
