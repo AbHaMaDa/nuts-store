@@ -179,6 +179,19 @@ export function ShippingMethods({
   );
   const onlyMethod = methods?.length === 1 ? methods[0] : undefined;
   const addressComplete = isAddressComplete(schema, watchedAddress);
+  // 0. The address changed and the selected method is no longer offered
+  //    (e.g. another governorate, outside that method's zone): drop the stale
+  //    selection so the order cannot go out with the old method and cost.
+  React.useEffect(() => {
+    if (isLoading || isProcessing || !currentValue || !Array.isArray(methods)) {
+      return;
+    }
+    if (!methods.some((m) => m.code === currentValue)) {
+      setValue('shippingMethod', '');
+      updateCheckoutData({ shippingMethod: undefined, shippingProvider: undefined });
+    }
+  }, [isLoading, isProcessing, currentValue, methods]);
+
   // 1a. Show it selected as soon as it is the only option, even while the
   //     rest of the address is still empty. This only sets the form value and
   //     the checkout data (sent with the order); it runs no validation, so no
