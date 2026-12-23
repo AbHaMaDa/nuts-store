@@ -1,4 +1,4 @@
-import { metaPixelHeadScript, META_PIXEL_ID } from '@components/frontStore/metaPixel/metaPixel.js';
+import { metaPixelHeadScript } from '@components/frontStore/metaPixel/metaPixel.js';
 import React from 'react';
 
 /**
@@ -10,8 +10,8 @@ import React from 'react';
  * Same dev-mode caveat as `GoogleAnalyticsHead`: the browser draws the head
  * after load and a script React adds does not run, so the effect adds one.
  */
-export default function MetaPixelHead() {
-  const script = metaPixelHeadScript(META_PIXEL_ID);
+export default function MetaPixelHead({ setting }) {
+  const script = metaPixelHeadScript(setting?.metaPixelId);
 
   React.useEffect(() => {
     const w = window;
@@ -29,6 +29,14 @@ export default function MetaPixelHead() {
   }
   return <script dangerouslySetInnerHTML={{ __html: script }} />;
 }
+
+export const query = `
+  query MetaPixelHead {
+    setting {
+      metaPixelId
+    }
+  }
+`;
 
 export const layout = {
   areaId: 'head',
