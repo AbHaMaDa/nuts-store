@@ -2163,5 +2163,4 @@
 "${count} items in your cart","${count} منتجات في سلتك"
 "${count} result for “${keyword}”","نتيجة واحدة عن “${keyword}”"
 "${count} results for “${keyword}”","${count} نتائج عن “${keyword}”"
-
 "Select ${field}","اختر ${field}"
