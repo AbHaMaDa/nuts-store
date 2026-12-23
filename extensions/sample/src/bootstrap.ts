@@ -77,6 +77,56 @@ export default async function () {
       );
     }
   });
+  // Egyptian address form order: governorate, then city, then street. The
+  // bundled record lists street first (street, city, governorate). Only the
+  // form's row order changes; the printed address format is untouched.
+  const EG_ADDRESS_ORDER = [
+    'administrative_area',
+    'locality',
+    'address_line_1',
+    'address_line_2',
+    'address_line_3'
+  ];
+  addProcessor(
+    'addressSchema',
+    (schema: any) => {
+      if (!schema || schema.country !== 'EG' || !Array.isArray(schema.fields)) {
+        return schema;
+      }
+      const rowNumbers = [
+        ...new Set<number>(schema.fields.map((f: any) => f.row))
+      ].sort((a, b) => a - b);
+      const groups = rowNumbers.map((row) =>
+        schema.fields.filter((f: any) => f.row === row)
+      );
+      const rank = (group: any[]) =>
+        Math.min(
+          ...group.map((f) => {
+            const i = EG_ADDRESS_ORDER.indexOf(f.id);
+            return i < 0 ? Infinity : i;
+          })
+        );
+      const inBlock = (group: any[]) => rank(group) !== Infinity;
+      const firstBlock = groups.findIndex(inBlock);
+      if (firstBlock < 0) {
+        return schema;
+      }
+      const block = groups.filter(inBlock).sort((a, b) => rank(a) - rank(b));
+      const rest = groups.filter((g) => !inBlock(g));
+      const ordered = [
+        ...rest.slice(0, firstBlock),
+        ...block,
+        ...rest.slice(firstBlock)
+      ];
+      return {
+        ...schema,
+        fields: ordered.flatMap((group, row) =>
+          group.map((f: any) => ({ ...f, row }))
+        )
+      };
+    },
+    20
+  );
   registerJob({
     name: 'sampleJob',
     schedule: '*/1 * * * *', // Runs every minute

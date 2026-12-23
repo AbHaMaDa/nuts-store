@@ -34,7 +34,8 @@ import React from 'react';
  *     `updateShipment`), which would flag every still-empty field red the
  *     moment the methods list appears. So the auto-selection waits until
  *     every required address field is filled and passes its pattern, i.e.
- *     until the validation would pass silently.
+ *     until the validation would pass silently. The hidden `shippingMethod`
+ *     input is kept mounted during a re-quote so the selection survives it.
  *  2. After a method is chosen, later edits to the address (the shopper
  *     finishing the address line, fixing a phone digit) are written to the
  *     checkout data. Core snapshots the address once, at selection time, so
@@ -114,21 +115,26 @@ export function ShippingMethods({
     if (!onSelect) {
       // If no onSelect function provided, allow normal behavior
       setValue('shippingMethod', method.code);
-      return;
+      form.clearErrors('shippingMethod');
+      return true;
     }
     if (isProcessing || formState.disabled) {
-      return;
+      return false;
     }
     try {
       setIsProcessing(true);
       const result = await Promise.resolve(onSelect(method));
       if (result) {
-        // Only update the form value if onSelect returns true
+        // Only update the form value if onSelect returns true. Clear a
+        // "please select a shipping method" error left by an earlier submit.
         setValue('shippingMethod', method.code);
+        form.clearErrors('shippingMethod');
       }
       // If result is false, keep the current selection
+      return Boolean(result);
     } catch (error) {
       // Keep the current selection on error
+      return false;
     } finally {
       setIsProcessing(false);
     }
@@ -142,9 +148,11 @@ export function ShippingMethods({
   );
   const onlyMethod = methods?.length === 1 ? methods[0] : undefined;
   const addressComplete = isAddressComplete(schema, watchedAddress);
-  // One attempt per method and address: a failed attempt (server error) must
-  // not retry in a loop; the shopper can still click the method.
-  const autoAttempt = React.useRef(null);
+  // Retried whenever the selection is missing (the shipping-methods re-quote
+  // that follows an address change can drop it), except for an address that
+  // already FAILED once: a server error must not retry in a loop, and the
+  // shopper can still click the method.
+  const failedAttempt = React.useRef(null);
   const attemptKey = `${onlyMethod?.code ?? ''}|${JSON.stringify(
     watchedAddress ?? {}
   )}`;
@@ -156,12 +164,19 @@ export function ShippingMethods({
       !onlyMethod ||
       !addressComplete ||
       currentValue === onlyMethod.code ||
-      autoAttempt.current === attemptKey
+      failedAttempt.current === attemptKey
     ) {
-      return;
+      return undefined;
     }
-    autoAttempt.current = attemptKey;
-    handleMethodSelect(onlyMethod);
+    // Short wait so a re-quote started by the same keystroke (the checkout
+    // waits 800 ms after the last address change) goes first.
+    const timer = setTimeout(async () => {
+      const ok = await handleMethodSelect(onlyMethod);
+      if (!ok) {
+        failedAttempt.current = attemptKey;
+      }
+    }, 1000);
+    return () => clearTimeout(timer);
   }, [
     isLoading,
     isProcessing,
@@ -205,16 +220,19 @@ export function ShippingMethods({
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Outside the loading branch (core has it inside): the skeleton
+              shown during a re-quote would unmount it and the form would
+              drop the selected method. */}
+          <input
+            type="hidden"
+            {...form.register('shippingMethod', { required: true })}
+            defaultValue={currentValue}
+          />
           {isLoading ? (
             <ShippingMethodSkeleton />
           ) : (
             <>
               <div className="shipping-methods-list">
-                <input
-                  type="hidden"
-                  {...form.register('shippingMethod', { required: true })}
-                  defaultValue={currentValue}
-                />
                 {methods?.length === 0 ? (
                   <div className="text-left">
                     {!ready ? (
