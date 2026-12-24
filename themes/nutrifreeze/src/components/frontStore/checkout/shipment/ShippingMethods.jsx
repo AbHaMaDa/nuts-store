@@ -24,6 +24,7 @@ import { useAddressSchema } from '@components/frontStore/customer/address/useAdd
 import { _ } from '@evershop/evershop/lib/locale/translate/_';
 import { Package } from 'lucide-react';
 import React from 'react';
+import { useWatch } from 'react-hook-form';
 
 /**
  * Theme override of core's ShippingMethods (same path, so it shadows core).
@@ -172,7 +173,14 @@ export function ShippingMethods({
   };
 
   // ---- 1. Auto-select the only method, once the address passes silently ----
-  const watchedAddress = watch('shippingAddress');
+  // useWatch, never `watch('shippingAddress')`: a render-time watch() on the
+  // address marks it globally watched in react-hook-form, after which core
+  // Shipment's own useWatch stops seeing changes and the shipping re-quote
+  // never runs again (e.g. city typed first, governorate picked after).
+  const watchedAddress = useWatch({
+    control: form.control,
+    name: 'shippingAddress'
+  });
   const { schema } = useAddressSchema(
     watchedAddress?.country || shippingAddress?.country?.code || null,
     'shipping'
