@@ -2,11 +2,9 @@ import { roundAmount } from '@components/frontStore/commerceEventData.js';
 /**
  * Meta (Facebook) Pixel for the storefront.
  *
- * The pixel id is a constant on purpose: the theme is single-store. To move
- * it to the admin later, expose it through the `setting` GraphQL type like
- * `gaMeasurementId` and pass it down instead.
- */ export const META_PIXEL_ID = '1719598982069553';
-const PIXEL_ID_PATTERN = /^\d+$/;
+ * The pixel id is the `metaPixelId` store setting (Settings > Store Setting),
+ * exposed on the `setting` GraphQL type by the sample extension.
+ */ const PIXEL_ID_PATTERN = /^\d+$/;
 export const isMetaPixelId = (value)=>typeof value === 'string' && PIXEL_ID_PATTERN.test(value);
 /**
  * The base code Meta asks every site to run: it defines `fbq`, loads
@@ -14,7 +12,7 @@ export const isMetaPixelId = (value)=>typeof value === 'string' && PIXEL_ID_PATT
  * `pages/all/MetaPixelHead.jsx`, so it runs before the page bundle — the
  * commerce events it misses are replayed to the body listener anyway
  * (the bus keeps the last 50).
- */ export function metaPixelHeadScript(pixelId = META_PIXEL_ID) {
+ */ export function metaPixelHeadScript(pixelId) {
     if (!isMetaPixelId(pixelId)) {
         return '';
     }

@@ -1,0 +1,4 @@
+extend type Order {
+  """DELETE /api/orders/:id — permanent delete endpoint for this order."""
+  deleteApi: String!
+}

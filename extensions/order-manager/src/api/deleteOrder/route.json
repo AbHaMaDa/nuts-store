@@ -1,0 +1,5 @@
+{
+  "methods": ["DELETE"],
+  "path": "/orders/:id",
+  "access": "private"
+}

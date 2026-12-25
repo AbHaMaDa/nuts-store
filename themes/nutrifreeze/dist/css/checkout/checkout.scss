@@ -162,10 +162,24 @@
   }
 }
 
+/* ---------- الرمز البريدي ----------
+   مخفي في فورم العنوان (الشحن/الفوترة/الحساب). اختياري في مصر، فإخفاؤه ما
+   بيمنع الإرسال. لو اتباع لدولة بتطلبه، شيل القاعدة دي. */
+.address-fields__field[data-field="postal_code"] {
+  display: none !important;
+}
+
+/* ---------- عنوان إرسال الفواتير ----------
+   مخفي: الاختيار الافتراضي "نفس عنوان الشحن" فبيفضل شغال زي ما هو. */
+.billing-address-section {
+  display: none !important;
+}
+
 /* ---------- 10. صفحة نجاح الطلب (/checkout/success) ----------
    .checkout-success متوسّط أصلًا (mx-auto max-w-2xl) — الناقص كان
    الـ padding الجانبي للصفحة + خلفية الكروت (كانت border بس من غير bg). */
 .checkout-success {
+  .nf-success__card,
   .customer-info,
   .checkout__summary {
     background-color: var(--nutrifreeze-surface) !important;

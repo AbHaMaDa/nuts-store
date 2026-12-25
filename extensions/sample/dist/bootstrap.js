@@ -4,6 +4,7 @@ import { addProcessor } from '@evershop/evershop/lib/util/registry';
 import uniqid from 'uniqid';
 import { applyWidgetI18n, installWidgetI18n } from './lib/widgetI18n.js';
 import { registerJob } from '@evershop/evershop/lib/cronjob';
+import { registerRegionProvider } from '@evershop/evershop/lib/address';
 import { hookBeforeUpdatePageData, hookBeforeCreatePage } from '@evershop/evershop/cms/services';
 import { linkLoaderFromBatch, registerLinkLoader } from '@evershop/evershop/lib/widget/linkResolver';
 import { localizeUrl } from '@evershop/evershop/lib/locale/localeContext';
@@ -11,6 +12,207 @@ import { buildUrl } from '@evershop/evershop/lib/router';
 import { getProductUrls } from '@evershop/evershop/catalog/services';
 import { select } from '@evershop/postgres-query-builder';
 export default async function() {
+    // Egypt's governorates. The bundled list only has ISO transliterations
+    // ("Al Iskandariyah", "Ad Daqahliyah"), shown as-is in every language. Same
+    // keys (they are stored on orders and addresses), proper names: `name` is
+    // Arabic and shown when the shopper's language is Arabic (Egypt's native
+    // language in the address registry); `latinName` is shown otherwise.
+    const EGYPT_GOVERNORATES = [
+        [
+            'EG-ALX',
+            'الإسكندرية',
+            'Alexandria'
+        ],
+        [
+            'EG-ASN',
+            'أسوان',
+            'Aswan'
+        ],
+        [
+            'EG-AST',
+            'أسيوط',
+            'Asyut'
+        ],
+        [
+            'EG-BA',
+            'البحر الأحمر',
+            'Red Sea'
+        ],
+        [
+            'EG-BH',
+            'البحيرة',
+            'Beheira'
+        ],
+        [
+            'EG-BNS',
+            'بني سويف',
+            'Beni Suef'
+        ],
+        [
+            'EG-C',
+            'القاهرة',
+            'Cairo'
+        ],
+        [
+            'EG-DK',
+            'الدقهلية',
+            'Dakahlia'
+        ],
+        [
+            'EG-DT',
+            'دمياط',
+            'Damietta'
+        ],
+        [
+            'EG-FYM',
+            'الفيوم',
+            'Faiyum'
+        ],
+        [
+            'EG-GH',
+            'الغربية',
+            'Gharbia'
+        ],
+        [
+            'EG-GZ',
+            'الجيزة',
+            'Giza'
+        ],
+        [
+            'EG-IS',
+            'الإسماعيلية',
+            'Ismailia'
+        ],
+        [
+            'EG-JS',
+            'جنوب سيناء',
+            'South Sinai'
+        ],
+        [
+            'EG-KB',
+            'القليوبية',
+            'Qalyubia'
+        ],
+        [
+            'EG-KFS',
+            'كفر الشيخ',
+            'Kafr El Sheikh'
+        ],
+        [
+            'EG-KN',
+            'قنا',
+            'Qena'
+        ],
+        [
+            'EG-LX',
+            'الأقصر',
+            'Luxor'
+        ],
+        [
+            'EG-MN',
+            'المنيا',
+            'Minya'
+        ],
+        [
+            'EG-MNF',
+            'المنوفية',
+            'Monufia'
+        ],
+        [
+            'EG-MT',
+            'مطروح',
+            'Matrouh'
+        ],
+        [
+            'EG-PTS',
+            'بورسعيد',
+            'Port Said'
+        ],
+        [
+            'EG-SHG',
+            'سوهاج',
+            'Sohag'
+        ],
+        [
+            'EG-SHR',
+            'الشرقية',
+            'Sharqia'
+        ],
+        [
+            'EG-SIN',
+            'شمال سيناء',
+            'North Sinai'
+        ],
+        [
+            'EG-SUZ',
+            'السويس',
+            'Suez'
+        ],
+        [
+            'EG-WAD',
+            'الوادي الجديد',
+            'New Valley'
+        ]
+    ];
+    registerRegionProvider('EG', {
+        levels: [
+            'administrative_area'
+        ],
+        list: (parentPath, locale)=>{
+            if (parentPath.length > 0) return [];
+            const isArabic = (locale || '').toLowerCase().startsWith('ar');
+            const regions = EGYPT_GOVERNORATES.map(([key, name, latinName])=>({
+                    key,
+                    name,
+                    latinName,
+                    isoCode: key
+                }));
+            // Alphabetical in the shopper's own language.
+            return regions.sort((a, b)=>isArabic ? a.name.localeCompare(b.name, 'ar') : a.latinName.localeCompare(b.latinName, 'en'));
+        }
+    });
+    // Egyptian address form order: governorate, then city, then street. The
+    // bundled record lists street first (street, city, governorate). Only the
+    // form's row order changes; the printed address format is untouched.
+    const EG_ADDRESS_ORDER = [
+        'administrative_area',
+        'locality',
+        'address_line_1',
+        'address_line_2',
+        'address_line_3'
+    ];
+    addProcessor('addressSchema', (schema)=>{
+        if (!schema || schema.country !== 'EG' || !Array.isArray(schema.fields)) {
+            return schema;
+        }
+        const rowNumbers = [
+            ...new Set(schema.fields.map((f)=>f.row))
+        ].sort((a, b)=>a - b);
+        const groups = rowNumbers.map((row)=>schema.fields.filter((f)=>f.row === row));
+        const rank = (group)=>Math.min(...group.map((f)=>{
+                const i = EG_ADDRESS_ORDER.indexOf(f.id);
+                return i < 0 ? Infinity : i;
+            }));
+        const inBlock = (group)=>rank(group) !== Infinity;
+        const firstBlock = groups.findIndex(inBlock);
+        if (firstBlock < 0) {
+            return schema;
+        }
+        const block = groups.filter(inBlock).sort((a, b)=>rank(a) - rank(b));
+        const rest = groups.filter((g)=>!inBlock(g));
+        const ordered = [
+            ...rest.slice(0, firstBlock),
+            ...block,
+            ...rest.slice(firstBlock)
+        ];
+        return {
+            ...schema,
+            fields: ordered.flatMap((group, row)=>group.map((f)=>({
+                        ...f,
+                        row
+                    })))
+        };
+    }, 20);
     registerJob({
         name: 'sampleJob',
         schedule: '*/1 * * * *',

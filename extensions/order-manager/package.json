@@ -1,0 +1,13 @@
+{
+  "name": "order-manager-evershop-extension",
+  "version": "1.0.0",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "tsc": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Order admin extras: delete single/bulk orders from the order grid"
+}

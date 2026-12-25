@@ -9,6 +9,11 @@
         "name": "sample",
         "resolve": "extensions/sample",
         "enabled": true
+      },
+      {
+        "name": "order-manager",
+        "resolve": "extensions/order-manager",
+        "enabled": true
       }
     ],
     "theme": "nutrifreeze"
