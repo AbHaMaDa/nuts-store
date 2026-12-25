@@ -344,3 +344,31 @@
     }
   }
 }
+
+/* ================= زرار "أضف إلى السلة" ثابت تحت على الموبايل =================
+   ProductSingleForm.jsx (StickyOnMobile): لما مكان الزرار يبقى برا الشاشة، نفس
+   الزرار بيتثبت تحت بعرض الشاشة كله؛ ولما مكانه يظهر يرجع مكانه.
+   z-index 90: تحت الهيدر (100) والسلة/القوائم الجانبية (200+). */
+@media (max-width: 767px) {
+  .nf-atc-slot {
+    min-height: 48px; /* مكان الزرار محجوز وهو متثبت تحت، فالصفحة ما تتحركش */
+  }
+  .nf-atc-bar--pinned {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 90;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background-color: var(--nutrifreeze-surface, #fff);
+    border-top: 1px solid var(--nutrifreeze-border, #ece5da);
+    box-shadow: 0 -6px 18px rgba(44, 36, 30, 0.1);
+  }
+  .nf-atc-bar--pinned [data-slot='button'] {
+    margin-top: 0 !important;
+    height: 48px !important;
+    font-size: 1rem !important;
+  }
+  body.nf-atc-pinned {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+  }
+}

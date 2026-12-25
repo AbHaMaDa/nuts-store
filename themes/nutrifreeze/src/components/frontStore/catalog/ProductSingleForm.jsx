@@ -73,6 +73,58 @@ function QuantityStepper({ name = 'qty', min = MIN_QTY, defaultValue = MIN_QTY }
   );
 }
 
+const MOBILE_QUERY = '(max-width: 767px)';
+
+/**
+ * Phones only: keeps the add-to-cart button on screen. While the button's
+ * own place in the page is out of view (above or below), the button is
+ * pinned to the bottom of the screen, full width; once its place scrolls
+ * into view it goes back there. It is the same button element (same click
+ * handler, same AddToCart Meta Pixel event), only its position changes.
+ * The wrapper keeps the button's height so the page does not jump.
+ */
+function StickyOnMobile({ children }) {
+  const slotRef = React.useRef(null);
+  const [pinned, setPinned] = React.useState(false);
+
+  React.useEffect(() => {
+    const slot = slotRef.current;
+    if (!slot || typeof IntersectionObserver === 'undefined') return undefined;
+    const mobile = window.matchMedia(MOBILE_QUERY);
+    let inView = true;
+    const update = () => setPinned(mobile.matches && !inView);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry.isIntersecting;
+        update();
+      },
+      { threshold: 0 }
+    );
+    observer.observe(slot);
+    mobile.addEventListener('change', update);
+    return () => {
+      observer.disconnect();
+      mobile.removeEventListener('change', update);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    // Room for the pinned bar, so it never hides the end of the page.
+    document.body.classList.toggle('nf-atc-pinned', pinned);
+    return () => document.body.classList.remove('nf-atc-pinned');
+  }, [pinned]);
+
+  return React.createElement(
+    'div',
+    { ref: slotRef, className: 'nf-atc-slot' },
+    React.createElement(
+      'div',
+      { className: pinned ? 'nf-atc-bar nf-atc-bar--pinned' : 'nf-atc-bar' },
+      children
+    )
+  );
+}
+
 export function ProductSingleForm() {
   const {
     sku,
@@ -134,6 +186,9 @@ export function ProductSingleForm() {
                           React.createElement(QuantityStepper, { name: 'qty' })
                         ),
                         React.createElement(
+                          StickyOnMobile,
+                          null,
+                          React.createElement(
                           Button,
                           {
                             variant: 'default',
@@ -155,6 +210,7 @@ export function ProductSingleForm() {
                             isLoading: addingToCart || state.isLoading
                           },
                           _('Add to cart')
+                          )
                         )
                       ),
                     state.isInStock === false &&
