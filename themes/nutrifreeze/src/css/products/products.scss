@@ -331,3 +331,74 @@
 .price__filter > .flex.justify-between {
   direction: ltr;
 }
+
+/* ================= صفحة "فواكه مجففة بالتجميد" (/freeze-dried-fruits) =================
+   زوار إعلانات فيسبوك/إنستجرام أغلبهم موبايل: لازم يشوفوا الفواكه من أول شاشة.
+   السكوب عن طريق العلامة اللي بيطبعها pages/categoryView/CategoryPageMarker.jsx
+   على السيرفر، فالقواعد دي شغالة من أول رسم للصفحة.
+   ترتيب الفواكه العشوائي بيتعمل بالـ JS في نفس الملف؛ هنا بس البوكسات تنزل بعد الفواكه. */
+main:has([data-nf-category='freeze-dried-fruits']:not([data-nf-sorted])) {
+  .category__right__column .product__list__item:has(a[href*='bundle']) {
+    order: 100;
+  }
+}
+
+main:has([data-nf-category='freeze-dried-fruits']) {
+  /* الكارت كله قابل للضغط: رابط المنتج بيغطي الكارت، وزرار السلة/اختر فوقه */
+  .category__right__column .product__list__item__inner {
+    position: relative !important;
+  }
+  .category__right__column .product__list__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .category__right__column .product__list__actions {
+    position: relative;
+    z-index: 2;
+    pointer-events: none; /* الفراغ حوالين الزرار يفتح المنتج */
+  }
+  .category__right__column .product__list__actions button,
+  .category__right__column .product__list__actions a {
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  main:has([data-nf-category='freeze-dried-fruits']) {
+    /* 1. البانر: أقصى حاجة ربع الشاشة تقريباً */
+    .category__general {
+      margin-bottom: 12px !important;
+    }
+    .category__hero {
+      height: 150px !important;
+      border-radius: 14px !important;
+    }
+    .category__hero > div:last-child {
+      padding: 14px 16px !important;
+    }
+    .category__hero .category__name {
+      font-size: 1.3rem !important;
+      line-height: 1.25 !important;
+    }
+    /* سطرين بالظبط من الوصف (الوصف HTML فيه <p>، فالقص بالارتفاع) */
+    .category__hero .category__description {
+      overflow: hidden !important;
+      max-height: 2.4rem !important;
+      margin-top: 4px !important;
+      font-size: 0.8rem !important;
+      line-height: 1.5 !important;
+    }
+    .category__hero .category__description * {
+      margin: 0 !important;
+      font-size: inherit !important;
+      line-height: inherit !important;
+    }
+
+    /* 2. زرار الفلاتر مخفي على الموبايل في الصفحة دي بس */
+    .category__left__column {
+      display: none !important;
+    }
+  }
+}
