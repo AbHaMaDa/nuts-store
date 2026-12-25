@@ -3,9 +3,10 @@ import React from 'react';
 
 /**
  * Freeze-dried fruits page only: also lists the offer packages from the
- * "العروض والباكدجات" category (/bundles-offers), right after the page's own
- * products (fruits, then the two boxes), so visitors from the ads see every
- * offer next to the single fruits. The packages stay in their own category.
+ * "العروض والباكدجات" category (/bundles-offers) at the top of the product
+ * list, before the page's own products (fruits, then the two boxes), so
+ * visitors from the ads see the offers first and the single fruits right
+ * after. The packages stay in their own category.
  *
  * Rendered with core's ProductList, the same component as the main list, so
  * the cards, links and add to cart (and its Meta Pixel AddToCart event)
@@ -34,7 +35,7 @@ export default function FreezeDriedOfferPackages({ category, offers }) {
 }
 
 export const layout = {
-  areaId: 'categoryProductsAfter',
+  areaId: 'categoryProductsBefore',
   sortOrder: 10
 };
 

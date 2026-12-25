@@ -344,18 +344,14 @@ main:has([data-nf-category='freeze-dried-fruits']:not([data-nf-sorted])) {
 }
 
 main:has([data-nf-category='freeze-dried-fruits']) {
-  /* باكدجات العروض (FreezeDriedOfferPackages.jsx) تحت البوكسات مباشرة، بنفس
-     فراغ الجريد؛ عدّاد "7 products" اللي تحت الجريد الأول بيتشال عشان ما
-     يفصلش بينهم */
-  .category__right__column .product__grid + .product-count {
-    display: none !important;
-  }
+  /* باكدجات العروض (FreezeDriedOfferPackages.jsx) فوق الفواكه، بنفس فراغ
+     الجريد عشان يبانوا جريد واحد */
   .nf-offer-packages {
-    margin-top: 18px;
+    margin-bottom: 18px;
   }
   @media (max-width: 767px) {
     .nf-offer-packages {
-      margin-top: 12px;
+      margin-bottom: 12px;
     }
   }
 

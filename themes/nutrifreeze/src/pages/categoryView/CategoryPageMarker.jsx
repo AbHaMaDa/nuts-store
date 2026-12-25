@@ -60,7 +60,11 @@ export default function CategoryPageMarker({ category }) {
     // order is re-applied whenever the product list changes.
     const apply = () => {
       const marker = document.querySelector('[data-nf-category]');
-      const grid = document.querySelector('.category__right__column .product__grid');
+      // The page's own list, not the offer packages grid shown above it
+      // (FreezeDriedOfferPackages.jsx).
+      const grid = [
+        ...document.querySelectorAll('.category__right__column .product__grid')
+      ].find((g) => !g.closest('.nf-offer-packages'));
       if (!grid) return;
       const items = [...grid.querySelectorAll(':scope > .product__list__item')];
       const sorted = Boolean(
