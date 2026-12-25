@@ -38,6 +38,37 @@ export const layout = {
   sortOrder: 10
 };
 
+// EverShop needs each component to declare the fragments its query uses.
+// Same name as core's `Product` fragment (CategoryView), so the build merges
+// them into one: these cards get the same fields as the main list, plus the
+// theme's weight (`pages/all/ProductWeight.js`).
+export const fragments = `
+  fragment Product on Product {
+    productId
+    name
+    sku
+    variantGroupId
+    price {
+      regular {
+        value
+        text
+      }
+      special {
+        value
+        text
+      }
+    }
+    inventory {
+      isInStock
+    }
+    image {
+      alt
+      url
+    }
+    url
+  }
+`;
+
 export const query = `
   query Query {
     category: currentCategory {
