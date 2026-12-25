@@ -93,12 +93,18 @@ function StickyOnMobile({ children }) {
     const mobile = window.matchMedia(MOBILE_QUERY);
     let inView = true;
     const update = () => setPinned(mobile.matches && !inView);
+    // Only "in view" when the whole button place is on screen, with a small
+    // margin for the phone browser's bottom toolbar. Unpinning as soon as
+    // one pixel showed left the button half below the screen (or behind the
+    // toolbar) while scrolling up. The last entry wins when a fast scroll
+    // reports several changes at once.
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting;
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        inView = entry.isIntersecting && entry.intersectionRatio >= 0.99;
         update();
       },
-      { threshold: 0 }
+      { threshold: [0, 0.99, 1], rootMargin: '0px 0px -12px 0px' }
     );
     observer.observe(slot);
     mobile.addEventListener('change', update);
